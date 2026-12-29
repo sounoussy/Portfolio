@@ -1,0 +1,1736 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sounoussy Diallo, data analyst</title>
+<meta name="description" content="Portfolio de Sounoussy Diallo, data analyst en BUT 3 Science des données à Vannes. Stage de 13 semaines dès le 8 février 2027, puis alternance de 1 à 2 ans.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&family=JetBrains+Mono&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <a class="name" href="#accueil">Sounoussy Diallo</a>
+  <nav aria-label="Navigation principale">
+    <a href="#projets">Projets</a>
+    <a href="#competences">Compétences</a>
+    <a href="#contact">Contact</a>
+  </nav>
+</header>
+
+<main>
+<section class="grid" id="accueil">
+  <div class="tile intro">
+    <h1>Je transforme des données en décisions claires.</h1>
+    <div>
+      <p>Data analyst, en BUT 3 Science des données à l’IUT de Vannes. Je mène des analyses statistiques de bout en bout, du nettoyage au rapport, avec Python, R, SQL, Excel et Power BI.</p>
+      <p class="actions"><a class="btn main" href="#projets">Voir les projets</a><a class="btn" href="CV_Sounoussy_Diallo.pdf">Mon CV (PDF)</a><a class="btn" href="https://github.com/sounoussy">GitHub</a></p>
+    </div>
+  </div>
+  <img class="tile portrait" src="img/portrait.jpg" width="900" height="1042" alt="Portrait de Sounoussy Diallo">
+  <div class="tile dispo stage">
+    <h2>Stage</h2>
+    <p class="big">13 semaines</p>
+    <p>À partir du 8 février 2027</p>
+  </div>
+  <div class="tile dispo">
+    <h2>Alternance</h2>
+    <p class="big">1 à 2 ans</p>
+    <p>Pour mon master, mobile partout en France</p>
+  </div>
+</section>
+
+<section id="projets">
+  <h2 class="title">Projets</h2>
+  <div class="grid">
+
+  <article class="tile project wide" id="biomecanique">
+    <div class="text">
+      <h3>Biomécanique de la marche chez l’enfant avec et sans autisme</h3>
+      <p class="tools">Python, Pandas, SciPy, statsmodels, scikit-learn</p>
+      <dl>
+        <dt>Sujet</dt><dd>L’âge et l’autisme (TSA) changent-ils la façon dont un enfant anticipe son premier pas&nbsp;? Étude de 30 enfants TSA et 30 enfants neurotypiques.</dd>
+        <dt>Démarche</dt><dd>Contrôle et correction des données, tests de Student ou de Mann-Whitney selon la normalité, correction de Holm pour 13 paramètres, corrélations avec les scores cliniques, puis ACP et K‑Means.</dd>
+        <dt>Résultats</dt><dd>Au déchargement, le pic de vitesse latéral du centre de pression est plus faible chez les enfants TSA (médiane de 0,91 contre 1,23&nbsp;m/s, p ajusté&nbsp;=&nbsp;0,017). C’est la seule différence qui résiste à la correction. Aucun effet solide de l’âge n’apparaît, et les deux profils K‑Means ne recoupent pas le diagnostic.</dd>
+      </dl>
+    </div>
+    <figure>
+      <img src="img/biomecanique-effets.png" width="1200" height="889" loading="lazy" alt="Taille de l’effet du TSA pour 13 paramètres avec intervalles de confiance à 95 %. Le pic de vitesse latéral au déchargement est l’écart le plus marqué, vers −0,7.">
+      <figcaption>Écart entre enfants TSA et neurotypiques (TD) pour chaque paramètre. Le plus marqué est Vpic_unload_ML, le pic de vitesse latéral au déchargement.</figcaption>
+    </figure>
+    <p class="actions"><a class="btn main" href="rapports/Rapport_Biomecanique_Marche.pdf">Lire le rapport (PDF)</a></p>
+    <details class="code"><summary>Voir le code Python</summary><div class="tabs" role="tablist" aria-label="Parties du code"><button type="button" role="tab" id="biomecanique-t0" aria-controls="biomecanique-p0" aria-selected="true" tabindex="0">Partie 1 : effet de l’âge</button><button type="button" role="tab" id="biomecanique-t1" aria-controls="biomecanique-p1" aria-selected="false" tabindex="-1">Partie 2 : effet du TSA</button><button type="button" role="tab" id="biomecanique-t2" aria-controls="biomecanique-p2" aria-selected="false" tabindex="-1">Fonctions statistiques</button></div>
+<div class="panel" id="biomecanique-p0" role="tabpanel" aria-labelledby="biomecanique-t0"><div class="bar"><a href="code/biomecanique/partie1_effet_age.py">partie1_effet_age.py</a><button type="button">Copier</button></div><pre tabindex="0"><code># -*- coding: utf-8 -*-
+"""
+Biomécanique de l'initiation de la marche - Partie 1 : effet de l'âge (30 enfants NT)
+Auteur : Sounoussy Diallo
+
+Version publique : les données et les identifiants des enfants sont retirés.
+"""
+import os
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+import seaborn as sns
+from scipy import stats
+import statsmodels.formula.api as smf
+import warnings
+warnings.filterwarnings("ignore", category=UserWarning)
+
+import outils_stats as ou
+from outils_stats import VARS_APA, VARS_BOS, VARS_EXE, COULEURS, nom_court
+
+ou.style_graphiques()
+pd.set_option("display.max_columns", 50)
+pd.set_option("display.width", 200)
+FIG = "figures/"
+os.makedirs(FIG, exist_ok=True)
+
+td_brut = pd.read_excel("donnees/RES_all_cleaned (1).xlsx", sheet_name="TD")
+td_brut.columns = td_brut.columns.str.strip()        # ' AGE_AB' -&gt; 'AGE_AB'
+print(td_brut.shape)
+
+# ===========================================================================
+# 2. Données descriptives / Q2.1 – Quelle valeur retenir pour représenter la performance d'un enfant sur 5 essais ?
+# ===========================================================================
+
+# ===========================================================================
+# Q2.2 – Vérification des données (anomalies)
+# ===========================================================================
+
+# 1. Structure : types, manquants, doublons
+cols_utiles = ["Sujet", "Age", "AGE_AB", "Group AGE", "CLASSE", "Sexe", "Weight", "Height"] + VARS_APA + VARS_BOS + VARS_EXE
+print("Types :\n", td_brut[cols_utiles].dtypes.value_counts(), "\n")
+print("Valeurs manquantes (variables utiles) :", td_brut[cols_utiles].isna().sum().sum())
+print("Identifiants en double :", td_brut["Sujet"].duplicated().sum())
+print("Lignes entièrement dupliquées :", td_brut.duplicated().sum())
+print("Sexe :", td_brut["Sexe"].value_counts().to_dict())
+
+# 2. Cohérence des âges
+td = td_brut.copy()
+td["Age_dec"] = td["AGE_AB"].apply(ou.age_decimal)
+td["Age_entier"] = np.floor(td["Age_dec"]).astype(int)
+td["ecart_mois_Age_vs_Agedec"] = ((td["Age"] - td["Age_dec"]) * 12).round(1)
+cols = ["Sujet", "Age", "AGE_AB", "Age_dec", "ecart_mois_Age_vs_Agedec", "Group AGE", "CLASSE"]
+# Le groupe d'âge déclaré est-il cohérent avec l'âge décimal ?
+def groupe3(a):
+    return "6-7 ans" if a &lt; 8 else ("8-9 ans" if a &lt; 10 else "10-11 ans")
+lab = {"6-7y": "6-7 ans", "8-9y": "8-9 ans", "10-11y": "10-11 ans"}
+incoh = td[td["Age_dec"].apply(groupe3) != td["Group AGE"].map(lab)]
+print("Incohérences 'Group AGE' / âge décimal :", len(incoh))
+
+# 3. Cohérence interne des durées
+td["chk_TAju"] = td["TAju(ms)"] - (td["TLoad(ms)"] + td["TUnload(ms)"])
+td["chk_TPas"] = td["TPas(ms)"] - (td["TAju(ms)"] + td["TExe(ms)"])
+print("TAju - (TLoad + TUnload) ≠ 0 :", (td["chk_TAju"] != 0).sum())
+print("TPas - (TAju + TExe) ≠ 0 :", (td["chk_TPas"] != 0).sum())
+print("Durées négatives ou nulles :", (td[["TAju(ms)", "TLoad(ms)", "TUnload(ms)", "TExe(ms)", "TPas(ms)"]] &lt;= 0).any(axis=1).sum())
+print("Valeurs les plus fréquentes de TExe :", td["TExe(ms)"].value_counts().head(3).to_dict())
+
+# Correction d'une erreur de signe : TUnload est recalculé à partir de TAju et TLoad
+erreur = td["chk_TAju"] != 0
+td.loc[erreur, "TUnload(ms)"] = td.loc[erreur, "TAju(ms)"] - td.loc[erreur, "TLoad(ms)"]
+assert (td["TAju(ms)"] == td["TLoad(ms)"] + td["TUnload(ms)"]).all()
+
+# 4. Plausibilité anthropométrique
+td["IMC"] = td["Weight"] / (td["Height"] / 100) ** 2
+print(td[["Age_dec", "Height", "Weight", "IMC"]].describe().round(2))
+print("\nCorrélations âge-taille-poids :")
+print(td[["Age_dec", "Height", "Weight"]].corr().round(2))
+print("\nCoP_loadAP &lt; 0 :", (td["CoP_loadAP(/Long)"] &lt; 0).sum())
+print("MOS_AP &gt; 0 :", (td["MOS_AP_FOcr(/Long)"] &gt; 0).sum(), "| MOS_ML &gt; 0 :", (td["MOS_ML_FOcr(/Larg)"] &gt; 0).sum())
+
+# 5. Valeurs atypiques
+VARS_CTRL = VARS_APA + VARS_BOS + ["Height", "Weight", "IMC"]
+aty = ou.detecter_atypiques(td, VARS_CTRL)
+print("Valeurs atypiques par variable :\n", aty["variable"].value_counts())
+
+# Visualisation : z robustes de toutes les variables
+z = td[VARS_CTRL].apply(lambda s: (s - s.median()) / stats.median_abs_deviation(s, scale="normal"))
+fig, ax = plt.subplots(figsize=(9, 4))
+for i, v in enumerate(VARS_CTRL):
+    ax.scatter(np.full(len(z), i) + np.random.default_rng(1).uniform(-.15, .15, len(z)), z[v], s=12, color=COULEURS[0], alpha=.7)
+ax.axhline(3.5, color="#666", ls="--", lw=1); ax.axhline(-3.5, color="#666", ls="--", lw=1)
+ax.set_xticks(range(len(VARS_CTRL))); ax.set_xticklabels([nom_court(v) for v in VARS_CTRL], rotation=60, ha="right")
+ax.set_ylabel("z robuste (médiane / MAD)"); ax.set_title("Repérage des valeurs atypiques (seuil |z| = 3,5)")
+plt.tight_layout(); plt.savefig(FIG + "p1_atypiques.png"); plt.close()
+
+# ===========================================================================
+# Q2.3 – Tableaux et graphiques descriptifs
+# ===========================================================================
+
+print("Population : n =", len(td), "| sexe (codes 1/2) :", td["Sexe"].value_counts().to_dict(),
+      "| âge :", f"{td['Age_dec'].mean():.2f} ± {td['Age_dec'].std():.2f} ans ({td['Age_dec'].min():.1f}-{td['Age_dec'].max():.1f})")
+desc = ou.tableau_descriptif(td, ["Age_dec", "Height", "Weight", "IMC"] + VARS_APA + VARS_BOS + VARS_EXE)
+desc.to_csv("figures/p1_tableau_descriptif.csv", sep=";", decimal=",")
+print(desc.to_string())
+
+def boites(df, variables, fichier, groupe=None, ordre=None, ncol=5, titre=None):
+    nrow = int(np.ceil(len(variables) / ncol))
+    fig, axes = plt.subplots(nrow, ncol, figsize=(2.6 * ncol, 2.5 * nrow))
+    axes = np.atleast_1d(axes).ravel()
+    rng = np.random.default_rng(0)
+    for ax, v in zip(axes, variables):
+        if groupe is None:
+            data, labels = [df[v].dropna()], [""]
+        else:
+            data = [df.loc[df[groupe] == g, v].dropna() for g in ordre]; labels = ordre
+        bp = ax.boxplot(data, widths=.5, showfliers=False, patch_artist=True,
+                        medianprops=dict(color="#191919", lw=1.5))
+        for i, (b, d) in enumerate(zip(bp["boxes"], data)):
+            b.set(facecolor="white", edgecolor="#666")
+            ax.scatter(i + 1 + rng.uniform(-.12, .12, len(d)), d, s=14, color=COULEURS[i % len(COULEURS)], alpha=.8, zorder=3)
+        ax.set_xticks(range(1, len(labels) + 1)); ax.set_xticklabels(labels, fontsize=7)
+        ax.set_title(nom_court(v))
+    for ax in axes[len(variables):]:
+        ax.axis("off")
+    if titre: fig.suptitle(titre, y=1.0)
+    plt.tight_layout(); plt.savefig(FIG + fichier, bbox_inches="tight"); plt.close()
+
+boites(td, VARS_APA + VARS_BOS, "p1_descriptif_boites.png", titre="Paramètres de l'initiation de la marche (n = 30 enfants NT)")
+
+corr = td[VARS_APA].corr(method="spearman")
+fig, ax = plt.subplots(figsize=(7.5, 6))
+sns.heatmap(corr, cmap="RdBu_r", vmin=-1, vmax=1, center=0, annot=True, fmt=".1f", annot_kws={"size": 6},
+            xticklabels=[nom_court(v) for v in VARS_APA], yticklabels=[nom_court(v) for v in VARS_APA], ax=ax,
+            cbar_kws={"label": "rho de Spearman"})
+ax.set_title("Corrélations entre paramètres d'anticipation")
+plt.tight_layout(); plt.savefig(FIG + "p1_correlations.png"); plt.close()
+
+# ===========================================================================
+# 3. Effet de l'âge / Q3.1 – Deux groupes : 6-8 ans vs 9-11 ans
+# ===========================================================================
+
+td["Groupe2"] = np.where(td["Age_entier"] &lt;= 8, "6-8 ans", "9-11 ans")
+ORD2 = ["6-8 ans", "9-11 ans"]
+print(td["Groupe2"].value_counts().reindex(ORD2))
+print(td.groupby("Groupe2")[["Age_dec", "Height", "Weight"]].agg(["mean", "std"]).round(2))
+res2 = ou.comparer_deux_groupes(td, VARS_APA, "Groupe2", ordre=ORD2)
+res2.to_csv(FIG + "p1_Q31_tests.csv", sep=";", decimal=",", index=False)
+print(res2.to_string())
+
+boites(td, VARS_APA, "p1_Q31_boites.png", groupe="Groupe2", ordre=ORD2,
+       titre="Paramètres d'anticipation selon le groupe d'âge (2 groupes)")
+
+# ===========================================================================
+# Q3.2 – Trois groupes : 6-7 ans, 8-9 ans, 10-11 ans
+# ===========================================================================
+
+td["Groupe3"] = pd.cut(td["Age_entier"], bins=[5, 7, 9, 12], labels=["6-7 ans", "8-9 ans", "10-11 ans"]).astype(str)
+ORD3 = ["6-7 ans", "8-9 ans", "10-11 ans"]
+print(td["Groupe3"].value_counts().reindex(ORD3))
+res3, post3 = ou.comparer_k_groupes(td, VARS_APA, "Groupe3", ordre=ORD3)
+res3.to_csv(FIG + "p1_Q32_tests.csv", sep=";", decimal=",", index=False)
+print(res3.to_string())
+
+print("Comparaisons post-hoc (à n'interpréter que si l'effet global est significatif) :")
+print(post3.pivot(index="variable", columns="comparaison", values="p ajusté").reindex(VARS_APA))
+
+boites(td, VARS_APA, "p1_Q32_boites.png", groupe="Groupe3", ordre=ORD3,
+       titre="Paramètres d'anticipation selon le groupe d'âge (3 groupes)")
+
+# ===========================================================================
+# Q3.3 – Tester l'effet de l'âge sans constituer de groupes
+# ===========================================================================
+
+cor = ou.correlations(td, VARS_APA, "Age_dec")
+cor.to_csv(FIG + "p1_Q33_correlations.csv", sep=";", decimal=",", index=False)
+print(cor.to_string())
+
+def nuages(df, variables, x, fichier, ncol=5, titre=None, couleur_par=None, ordre=None):
+    nrow = int(np.ceil(len(variables) / ncol))
+    fig, axes = plt.subplots(nrow, ncol, figsize=(2.6 * ncol, 2.4 * nrow))
+    axes = np.atleast_1d(axes).ravel()
+    for ax, v in zip(axes, variables):
+        d = df[[x, v] + ([couleur_par] if couleur_par else [])].dropna()
+        if couleur_par:
+            for i, g in enumerate(ordre):
+                dd = d[d[couleur_par] == g]
+                ax.scatter(dd[x], dd[v], s=14, color=COULEURS[i], alpha=.8, label=g)
+        else:
+            ax.scatter(d[x], d[v], s=14, color=COULEURS[0], alpha=.8)
+        b, a = np.polyfit(d[x], d[v], 1)
+        xs = np.linspace(d[x].min(), d[x].max(), 50)
+        ax.plot(xs, a + b * xs, color="#191919", lw=1.2)
+        r, p = stats.pearsonr(d[x], d[v]); rho, prho = stats.spearmanr(d[x], d[v])
+        ax.set_title(f"{nom_court(v)}\nr = {r:.2f} (p = {p:.3f}) ; rho = {rho:.2f}", fontsize=7.5)
+        ax.set_xlabel(x, fontsize=7)
+    for ax in axes[len(variables):]:
+        ax.axis("off")
+    if couleur_par:
+        axes[0].legend(fontsize=7)
+    if titre: fig.suptitle(titre, y=1.0)
+    plt.tight_layout(); plt.savefig(FIG + fichier, bbox_inches="tight"); plt.close()
+
+nuages(td, VARS_APA, "Age_dec", "p1_Q33_nuages.png", titre="Paramètres d'anticipation en fonction de l'âge (droite des moindres carrés)")
+
+# ===========================================================================
+# Q3.4 – Effet de l'âge sur la taille et le poids ; les effets sont-ils dus à l'âge ou à la morphologie ?
+# ===========================================================================
+
+cor_anthro = ou.correlations(td, ["Height", "Weight", "IMC", "BOS_AP_Init(m)", "BOS_ML_Init(m)"], "Age_dec")
+print(cor_anthro)
+fig, axes = plt.subplots(1, 3, figsize=(10, 3))
+for ax, v, u in zip(axes, ["Height", "Weight", "IMC"], ["cm", "kg", "kg/m²"]):
+    ax.scatter(td["Age_dec"], td[v], s=16, color=COULEURS[0])
+    b, a = np.polyfit(td["Age_dec"], td[v], 1)
+    xs = np.linspace(6, 12, 20); ax.plot(xs, a + b * xs, color="#191919", lw=1.2)
+    ax.set_xlabel("Âge (années)"); ax.set_ylabel(f"{v} ({u})")
+    r, p = stats.pearsonr(td["Age_dec"], td[v]); ax.set_title(f"r = {r:.2f}, p = {p:.3g}")
+plt.tight_layout(); plt.savefig(FIG + "p1_Q34_anthropo.png"); plt.close()
+print("Facteurs d'inflation de la variance (âge, taille, poids) :")
+print(ou.vif(td, ["Age_dec", "Height", "Weight"]))
+
+lignes = []
+z = td.copy()
+for c in VARS_APA + ["Age_dec", "Height", "Weight"]:
+    z[c + "_z"] = (td[c] - td[c].mean()) / td[c].std()
+for v in VARS_APA:
+    r_a, p_a, _ = ou.correlation_partielle(td, "Age_dec", v, ["Height", "Weight"])
+    r_h, p_h, _ = ou.correlation_partielle(td, "Height", v, ["Age_dec"])
+    m = smf.ols(f"Q('{v}_z') ~ Q('Age_dec_z') + Q('Height_z') + Q('Weight_z')", data=z).fit()
+    lignes.append({"variable": v,
+                   "r partiel âge | taille, poids": round(r_a, 2), "p (âge partiel)": round(p_a, 4),
+                   "r partiel taille | âge": round(r_h, 2), "p (taille partielle)": round(p_h, 4),
+                   "β âge": round(m.params.iloc[1], 2), "p β âge": round(m.pvalues.iloc[1], 4),
+                   "β taille": round(m.params.iloc[2], 2), "p β taille": round(m.pvalues.iloc[2], 4),
+                   "β poids": round(m.params.iloc[3], 2), "p β poids": round(m.pvalues.iloc[3], 4),
+                   "R² modèle": round(m.rsquared, 2)})
+partiel = pd.DataFrame(lignes)
+partiel.to_csv(FIG + "p1_Q34_partiel.csv", sep=";", decimal=",", index=False)
+print(partiel.to_string())
+
+# Normalisation adimensionnelle des vitesses (Hof 1996) : v / sqrt(g * H)
+g = 9.81
+VITESSES = ["Vpic_load_AP(m/s)", "Vpic_load_ML(m/s)", "Vpic_unload_ML(m/s)"]
+for v in VITESSES:
+    td[v.replace("(m/s)", "_adim")] = td[v] / np.sqrt(g * td["Height"] / 100)
+print(ou.correlations(td, [v.replace("(m/s)", "_adim") for v in VITESSES], "Age_dec"))</code></pre></div>
+<div class="panel" id="biomecanique-p1" role="tabpanel" aria-labelledby="biomecanique-t1" hidden><div class="bar"><a href="code/biomecanique/partie2_effet_tsa.py">partie2_effet_tsa.py</a><button type="button">Copier</button></div><pre tabindex="0"><code># -*- coding: utf-8 -*-
+"""
+Biomécanique de l'initiation de la marche - Partie 2 : effet du TSA (30 TSA, 30 NT)
+Auteur : Sounoussy Diallo
+
+Version publique : les données et les identifiants des enfants sont retirés.
+"""
+import os
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+import seaborn as sns
+from scipy import stats
+from scipy.optimize import linear_sum_assignment
+from scipy.cluster.hierarchy import linkage, dendrogram, fcluster
+import statsmodels.formula.api as smf
+from statsmodels.stats.multitest import multipletests
+from sklearn.preprocessing import StandardScaler
+from sklearn.decomposition import PCA
+from sklearn.cluster import KMeans
+from sklearn.metrics import silhouette_score, adjusted_rand_score
+import warnings
+warnings.filterwarnings("ignore")
+
+import outils_stats as ou
+from outils_stats import VARS_APA, VARS_BOS, COULEURS, nom_court
+
+ou.style_graphiques()
+pd.set_option("display.max_columns", 60)
+pd.set_option("display.width", 220)
+FIG = "figures/"
+os.makedirs(FIG, exist_ok=True)
+GR = ["TD", "TSA"]
+
+b = pd.read_excel("donnees/RES_all_cleaned2b.xlsx", sheet_name="All")
+a = pd.read_excel("donnees/RES_all_cleaned (1).xlsx", sheet_name="All")
+a.columns = a.columns.str.strip()
+p1 = pd.read_excel("donnees/RES_all_cleaned (1).xlsx", sheet_name="TD")
+p1.columns = p1.columns.str.strip()
+print("2b :", b.shape, "| fichier (1) All :", a.shape)
+print(b["GROUPE"].value_counts().to_dict())
+
+# Les lignes des deux fichiers correspondent-elles ?
+bio = VARS_APA + VARS_BOS
+print("Paramètres biomécaniques identiques ligne à ligne :", np.allclose(a[bio].values, b[bio].values))
+print("Colonnes différentes entre les deux fichiers :",
+      [c for c in b.columns if c in a.columns and not a[c].equals(b[c]) and c != "Score CRR"])
+
+# ===========================================================================
+# 2. Données descriptives / Q2.2 – Vérification des données
+# ===========================================================================
+
+# 1. Identifiants
+print("Identifiants en double :", b["Sujet"].duplicated().sum())
+
+# Correspondance avec les identifiants de la partie 1 (même enfant = mêmes paramètres biomécaniques)
+cle = ["TAju(ms)", "TLoad(ms)", "CoP_tot_AP(/Long)"]
+p1k = p1[["Sujet"] + cle].copy(); p1k["CoP_tot_AP(/Long)"] = p1k["CoP_tot_AP(/Long)"].round(6)
+bk = b[["Sujet"] + cle].copy(); bk["CoP_tot_AP(/Long)"] = bk["CoP_tot_AP(/Long)"].round(6)
+corresp = bk.reset_index().merge(p1k, on=cle, how="left", suffixes=("", "_P1")).set_index("index")
+print("Enfants TD retrouvés dans la partie 1 :", corresp["Sujet_P1"].notna().sum(), "/ 30")
+
+# 2. Types : 'Score CRR' est lu comme du texte
+print("Valeurs de Score CRR :", b["Score CRR"].dropna().unique())
+# 3. Âge : même problème de format que dans la partie 1 -&gt; âge décimal depuis AGE_AB du fichier (1)
+age_dec = a["AGE_AB"].apply(ou.age_decimal)
+print("Écart max |Age - âge décimal| (mois) :", ((b["Age"] - age_dec).abs() * 12).max().round(1))
+# 4. Cohérence interne
+print("TAju = TLoad + TUnload partout :", (b["TAju(ms)"] == b["TLoad(ms)"] + b["TUnload(ms)"]).all(),
+      "| durées &lt;= 0 :", (b[["TAju(ms)", "TLoad(ms)", "TUnload(ms)"]] &lt;= 0).sum().sum())
+s = b["Communication"] + b["Inter Sociale Reciproque"]
+print("ADOS : Total_Affect social = Communication + ISR :", (s == b["Total_Affect social"])[b["Total_Affect social"].notna()].all(),
+      "| totaux manquants mais calculables :", (b["Total_Affect social"].isna() &amp; s.notna()).sum())
+print("\nValeurs manquantes par variable (TSA / TD) :")
+cols_m = ["Weight", "Height", "QTAC", "TOT", "Communication", "Inter Sociale Reciproque", "Total_Affect social", "Score CRR"]
+print(b.groupby("GROUPE")[cols_m].apply(lambda d: d.isna().sum()))
+
+comp = pd.DataFrame({"Sujet": b["Sujet"], "GROUPE": b["GROUPE"], "age": age_dec.round(2),
+                     "H_2b": b["Height"], "H_ref": a["Height"], "W_2b": b["Weight"].round(2), "W_ref": a["Weight"]})
+lig = []
+for g in GR:
+    m = comp["GROUPE"] == g
+    for version, H, W in [("2b", "H_2b", "W_2b"), ("référence (1)", "H_ref", "W_ref")]:
+        d = comp[m]
+        lig.append({"groupe": g, "version": version,
+                    "r âge-taille": round(d[["age", H]].corr().iloc[0, 1], 2),
+                    "r taille-poids": round(d[[H, W]].corr().iloc[0, 1], 2),
+                    "n poids mesurés": int(d[W].notna().sum())})
+print(pd.DataFrame(lig))
+fig, axes = plt.subplots(1, 2, figsize=(10, 3.6))
+for ax, (H, titre) in zip(axes, [("H_2b", "Taille – fichier 2b"), ("H_ref", "Taille – fichier de référence (1)")]):
+    for i, g in enumerate(GR):
+        d = comp[comp["GROUPE"] == g]
+        ax.scatter(d["age"], d[H], s=16, color=COULEURS[i], label=g)
+    ax.set_xlabel("Âge (années)"); ax.set_ylabel("Taille (cm)"); ax.set_title(titre); ax.legend()
+plt.tight_layout(); plt.savefig(FIG + "p2_controle_taille.png"); plt.close()
+
+df = b.copy()
+# Identifiants uniques : on reprend ceux de la partie 1
+df["Sujet_orig_2b"] = df["Sujet"]
+df.loc[df["GROUPE"] == "TD", "Sujet"] = corresp.loc[df["GROUPE"] == "TD", "Sujet_P1"].values
+assert df["Sujet"].is_unique
+df["Score CRR"] = pd.to_numeric(df["Score CRR"].astype(str).str.replace("\xa0", "").str.strip(), errors="coerce")
+df["Total_Affect social"] = df["Total_Affect social"].fillna(df["Communication"] + df["Inter Sociale Reciproque"])
+df["Age_dec"] = age_dec.values
+df["Height"] = a["Height"].values
+# Deux tailles reprises du fichier 2b (identifiants retirés de la version publique)
+TAILLES_2B = []
+m = df["Sujet"].isin(TAILLES_2B)
+df.loc[m, "Height"] = b.loc[m, "Height"]
+df["Weight"] = a["Weight"].values
+df["IMC"] = df["Weight"] / (df["Height"] / 100) ** 2
+df["Weight_imput"] = df["Weight"].isna()
+
+# Poids ré-imputés (sensibilité uniquement)
+mod_w = smf.ols("Weight ~ Height + Age_dec + C(Sexe)", data=df).fit()
+print(f"Modèle d'imputation du poids : R² = {mod_w.rsquared:.2f}, n = {int(mod_w.nobs)}")
+df["Weight_sens"] = df["Weight"].fillna(mod_w.predict(df))
+print("Âge, taille, poids disponibles :", df.groupby("GROUPE")[["Age_dec", "Height", "Weight"]].count().to_dict("index"))
+
+# 5. Valeurs atypiques (par groupe : un enfant TSA peut être atypique par rapport aux TSA)
+aty = pd.concat([ou.detecter_atypiques(d.reset_index(drop=True), VARS_APA + ["Height", "IMC"]).assign(groupe=g)
+                 for g, d in df.groupby("GROUPE")])
+print("Valeurs extrêmes par variable :\n", aty.loc[aty["Tukey 3 IQR (extrême)"], "variable"].value_counts())
+
+# ===========================================================================
+# Q2.1 – Appariement des enfants NT et TSA
+# ===========================================================================
+
+lig = []
+for v, lab in [("Age_dec", "Âge (ans)"), ("Height", "Taille (cm)"), ("Weight", "Poids (kg) – mesurés"),
+               ("Weight_sens", "Poids (kg) – avec imputation"), ("IMC", "IMC – mesurés")]:
+    x = df.loc[df["GROUPE"] == "TD", v].dropna(); y = df.loc[df["GROUPE"] == "TSA", v].dropna()
+    normal = stats.shapiro(x).pvalue &gt; .05 and stats.shapiro(y).pvalue &gt; .05
+    if normal:
+        p = stats.ttest_ind(x, y, equal_var=stats.levene(x, y).pvalue &gt; .05).pvalue; t = "t"
+    else:
+        p = stats.mannwhitneyu(x, y).pvalue; t = "Mann-Whitney"
+    lig.append({"variable": lab, "n TD": len(x), "n TSA": len(y),
+                "TD moy ± ET": f"{x.mean():.1f} ± {x.std():.1f}", "TSA moy ± ET": f"{y.mean():.1f} ± {y.std():.1f}",
+                "test": t, "p": round(p, 3), "SMD (TSA - TD)": round(ou.smd(y, x), 2)})
+ct = pd.crosstab(df["GROUPE"], df["Sexe"])
+p_sexe = stats.fisher_exact(ct.values).pvalue
+prop = df.groupby("GROUPE")["Sexe"].apply(lambda s: (s == 2).mean())
+lig.append({"variable": "Sexe (% codé 2)", "n TD": 30, "n TSA": 30, "TD moy ± ET": f"{100 * prop['TD']:.0f} %",
+            "TSA moy ± ET": f"{100 * prop['TSA']:.0f} %", "test": "Fisher exact", "p": round(p_sexe, 3),
+            "SMD (TSA - TD)": round((prop["TSA"] - prop["TD"]) / np.sqrt((prop["TSA"] * (1 - prop["TSA"]) + prop["TD"] * (1 - prop["TD"])) / 2), 2)})
+appar = pd.DataFrame(lig)
+appar.to_csv(FIG + "p2_Q21_appariement.csv", sep=";", decimal=",", index=False)
+print(appar)
+print(ct)
+
+# Illustration : appariement optimal 1:1 sur âge + taille (variables disponibles pour tous) – algorithme hongrois
+tsa = df[(df["GROUPE"] == "TSA") &amp; df["Height"].notna()].reset_index(drop=True)
+nt = df[df["GROUPE"] == "TD"].reset_index(drop=True)
+vars_app = ["Age_dec", "Height"]
+mu, sd = df[vars_app].mean(), df[vars_app].std()
+Zt, Zn = ((tsa[vars_app] - mu) / sd).values, ((nt[vars_app] - mu) / sd).values
+D = np.sqrt(((Zt[:, None, :] - Zn[None, :, :]) ** 2).sum(axis=2))     # distances euclidiennes standardisées
+i_t, i_n = linear_sum_assignment(D)
+paires = pd.DataFrame({"TSA": tsa.loc[i_t, "Sujet"].values, "NT": nt.loc[i_n, "Sujet"].values,
+                       "écart âge (mois)": ((tsa.loc[i_t, "Age_dec"].values - nt.loc[i_n, "Age_dec"].values) * 12).round(1),
+                       "écart taille (cm)": (tsa.loc[i_t, "Height"].values - nt.loc[i_n, "Height"].values).round(1),
+                       "même sexe": tsa.loc[i_t, "Sexe"].values == nt.loc[i_n, "Sexe"].values,
+                       "distance": D[i_t, i_n].round(2)})
+print(paires[["écart âge (mois)", "écart taille (cm)"]].abs().describe().round(1).loc[["mean", "50%", "max"]])
+print("Paires de même sexe :", paires["même sexe"].sum(), "/", len(paires))
+
+fig, axes = plt.subplots(1, 3, figsize=(11, 3.4))
+for ax, v, lab in zip(axes[:2], ["Age_dec", "Height"], ["Âge (années)", "Taille (cm)"]):
+    rng = np.random.default_rng(0)
+    for i, g in enumerate(GR):
+        d = df.loc[df["GROUPE"] == g, v].dropna()
+        ax.boxplot(d, positions=[i], widths=.5, showfliers=False, medianprops=dict(color="#191919"))
+        ax.scatter(i + rng.uniform(-.12, .12, len(d)), d, s=14, color=COULEURS[i], alpha=.8, zorder=3)
+    ax.set_xticks([0, 1]); ax.set_xticklabels(GR); ax.set_title(lab)
+ax = axes[2]
+for _, r in paires.iterrows():
+    t = tsa.loc[tsa["Sujet"] == r["TSA"]].iloc[0]; n = nt.loc[nt["Sujet"] == r["NT"]].iloc[0]
+    ax.plot([n["Age_dec"], t["Age_dec"]], [n["Height"], t["Height"]], color="#9c9c9c", lw=.8)
+ax.scatter(nt["Age_dec"], nt["Height"], s=16, color=COULEURS[0], label="TD", zorder=3)
+ax.scatter(tsa["Age_dec"], tsa["Height"], s=16, color=COULEURS[1], label="TSA", zorder=3)
+ax.set_xlabel("Âge (années)"); ax.set_ylabel("Taille (cm)"); ax.set_title("Paires optimales (âge + taille)"); ax.legend()
+plt.tight_layout(); plt.savefig(FIG + "p2_Q21_appariement.png"); plt.close()
+
+# ===========================================================================
+# Q2.3 – Tableaux et graphiques descriptifs
+# ===========================================================================
+
+desc = ou.tableau_descriptif(df, ["Age_dec", "Height", "Weight", "IMC"] + VARS_APA + VARS_BOS, par="GROUPE")
+desc.to_csv(FIG + "p2_tableau_descriptif.csv", sep=";", decimal=",")
+print(desc.to_string())
+
+SRS = ["AWR", "COG", "COM", "MOT", "RRB", "SCI", "TOT"]
+ADOS = ["Communication", "Inter Sociale Reciproque", "Total_Affect social", "Score CRR"]
+print(ou.tableau_descriptif(df[df["GROUPE"] == "TSA"], SRS + ADOS, decimales=1))
+
+def boites(df, variables, fichier, groupe, ordre, ncol=5, titre=None):
+    nrow = int(np.ceil(len(variables) / ncol))
+    fig, axes = plt.subplots(nrow, ncol, figsize=(2.6 * ncol, 2.5 * nrow))
+    axes = np.atleast_1d(axes).ravel(); rng = np.random.default_rng(0)
+    for ax, v in zip(axes, variables):
+        data = [df.loc[df[groupe] == g, v].dropna() for g in ordre]
+        bp = ax.boxplot(data, widths=.5, showfliers=False, patch_artist=True, medianprops=dict(color="#191919", lw=1.5))
+        for i, (bx, d) in enumerate(zip(bp["boxes"], data)):
+            bx.set(facecolor="white", edgecolor="#666")
+            ax.scatter(i + 1 + rng.uniform(-.12, .12, len(d)), d, s=14, color=COULEURS[i], alpha=.8, zorder=3)
+        ax.set_xticks(range(1, len(ordre) + 1)); ax.set_xticklabels(ordre, fontsize=7); ax.set_title(nom_court(v))
+    for ax in axes[len(variables):]:
+        ax.axis("off")
+    if titre: fig.suptitle(titre, y=1.0)
+    plt.tight_layout(); plt.savefig(FIG + fichier, bbox_inches="tight"); plt.close()
+
+boites(df, VARS_APA + VARS_BOS, "p2_descriptif_boites.png", "GROUPE", GR, titre="Paramètres de l'initiation de la marche : TD vs TSA")
+
+# ===========================================================================
+# 3. Effet du TSA / Q3.1 – Comparaison TD / TSA
+# ===========================================================================
+
+res = ou.comparer_deux_groupes(df, VARS_APA, "GROUPE", ordre=GR)
+res.to_csv(FIG + "p2_Q31_tests.csv", sep=";", decimal=",", index=False)
+print(res.to_string())
+
+# Sensibilité : retrait des valeurs extrêmes (&gt; 3 IQR, par groupe) puis Mann-Whitney pour tous
+df_s = df.copy()
+for g in GR:
+    m = df_s["GROUPE"] == g
+    for v in VARS_APA:
+        q1, q3 = df_s.loc[m, v].quantile([.25, .75]); iqr = q3 - q1
+        df_s.loc[m &amp; ((df_s[v] &lt; q1 - 3 * iqr) | (df_s[v] &gt; q3 + 3 * iqr)), v] = np.nan
+lig = []
+for v in VARS_APA:
+    x = df_s.loc[df_s["GROUPE"] == "TD", v].dropna(); y = df_s.loc[df_s["GROUPE"] == "TSA", v].dropna()
+    u = stats.mannwhitneyu(x, y)
+    m = smf.ols(f"Q('{v}') ~ C(GROUPE) + Age_dec + Height + C(Sexe)", data=df).fit()
+    lig.append({"variable": v, "n retirés": 60 - len(x) - len(y), "p Mann-Whitney (sans extrêmes)": round(u.pvalue, 4),
+                "effet TSA ajusté (ANCOVA)": float(f"{m.params['C(GROUPE)[T.TSA]']:.3g}"),
+                "p groupe (ANCOVA âge + taille + sexe)": round(m.pvalues["C(GROUPE)[T.TSA]"], 4)})
+sens = pd.DataFrame(lig)
+sens["p MW ajusté (Holm)"] = multipletests(sens["p Mann-Whitney (sans extrêmes)"], method="holm")[1].round(4)
+print(sens.to_string())
+
+boites(df, VARS_APA, "p2_Q31_boites.png", "GROUPE", GR, titre="Paramètres d'anticipation : TD vs TSA")
+
+# Synthèse : tailles d'effet standardisées (g de Hedges TSA - TD) avec IC 95 % approximatif
+g_tab = []
+for v in VARS_APA:
+    x = df.loc[df["GROUPE"] == "TSA", v]; y = df.loc[df["GROUPE"] == "TD", v]
+    g_ = ou.hedges_g(x, y); se = np.sqrt((len(x) + len(y)) / (len(x) * len(y)) + g_ ** 2 / (2 * (len(x) + len(y))))
+    g_tab.append((v, g_, se))
+fig, ax = plt.subplots(figsize=(6, 4.5))
+for i, (v, g_, se) in enumerate(g_tab):
+    ax.errorbar(g_, i, xerr=1.96 * se, fmt="o", color=COULEURS[1], ms=5, capsize=2)
+ax.axvline(0, color="#666", lw=1)
+ax.set_yticks(range(len(g_tab))); ax.set_yticklabels([nom_court(v) for v, _, _ in g_tab]); ax.invert_yaxis()
+ax.set_xlabel("g de Hedges (TSA − TD) et IC 95 %"); ax.set_title("Taille de l'effet du TSA par paramètre")
+plt.tight_layout(); plt.savefig(FIG + "p2_Q31_tailles_effet.png"); plt.close()
+
+# ===========================================================================
+# Q3.2 – Lien entre troubles de l'anticipation et scores d'autisme (SRS, ADOS)
+# ===========================================================================
+
+tsa_df = df[df["GROUPE"] == "TSA"]
+SCORES = SRS + ADOS
+rho = pd.DataFrame(index=VARS_APA, columns=SCORES, dtype=float); pv = rho.copy(); nn = rho.copy()
+for v in VARS_APA:
+    for s_ in SCORES:
+        d = tsa_df[[v, s_]].dropna()
+        r_, p_ = stats.spearmanr(d[v], d[s_]); rho.loc[v, s_] = r_; pv.loc[v, s_] = p_; nn.loc[v, s_] = len(d)
+q = pd.DataFrame(multipletests(pv.values.ravel(), method="fdr_bh")[1].reshape(pv.shape), index=pv.index, columns=pv.columns)
+print("n par corrélation :", int(nn.values.min()), "à", int(nn.values.max()))
+print("Corrélations avec p &lt; 0,05 (non corrigé) :", int((pv &lt; .05).sum().sum()), "/", pv.size,
+      f"(≈ {0.05 * pv.size:.0f} attendues par hasard) | q (FDR) &lt; 0,05 :", int((q &lt; .05).sum().sum()))
+tab = (rho.stack().rename("rho").to_frame().join(pv.stack().rename("p")).join(q.stack().rename("q (FDR)"))
+       .reset_index().rename(columns={"level_0": "paramètre", "level_1": "score"}))
+tab = tab[tab["p"] &lt; .05].sort_values("p").round(3)
+tab.to_csv(FIG + "p2_Q32_correlations_significatives.csv", sep=";", decimal=",", index=False)
+print(tab.to_string())
+
+fig, ax = plt.subplots(figsize=(9, 6))
+annot = rho.round(2).astype(str) + np.where(q &lt; .05, "**", np.where(pv &lt; .05, "*", ""))
+sns.heatmap(rho.astype(float), cmap="RdBu_r", vmin=-.7, vmax=.7, center=0, annot=annot, fmt="", annot_kws={"size": 6.5},
+            yticklabels=[nom_court(v) for v in VARS_APA], ax=ax, cbar_kws={"label": "rho de Spearman"})
+ax.set_title("Paramètres d'anticipation × scores SRS / ADOS (TSA)\n* p &lt; 0,05 non corrigé ; ** q FDR &lt; 0,05")
+plt.tight_layout(); plt.savefig(FIG + "p2_Q32_heatmap.png"); plt.close()
+
+top = tab.head(6)
+fig, axes = plt.subplots(2, 3, figsize=(10, 6)); axes = axes.ravel()
+for ax, (_, r_) in zip(axes, top.iterrows()):
+    d = tsa_df[[r_["score"], r_["paramètre"]]].dropna()
+    ax.scatter(d[r_["score"]], d[r_["paramètre"]], s=18, color=COULEURS[1])
+    bb, aa = np.polyfit(d[r_["score"]], d[r_["paramètre"]], 1); xs = np.linspace(d[r_["score"]].min(), d[r_["score"]].max(), 20)
+    ax.plot(xs, aa + bb * xs, color="#191919", lw=1.1)
+    ax.set_xlabel(r_["score"]); ax.set_ylabel(nom_court(r_["paramètre"]))
+    ax.set_title(f"rho = {r_['rho']:.2f}, p = {r_['p']:.3f}, q = {r_['q (FDR)']:.2f}", fontsize=8)
+for ax in axes[len(top):]:
+    ax.axis("off")
+plt.tight_layout(); plt.savefig(FIG + "p2_Q32_nuages.png"); plt.close()
+
+# Contrôle de l'âge pour ces associations
+for _, r_ in top.iterrows():
+    r_p, p_p, n_ = ou.correlation_partielle(tsa_df, r_["score"], r_["paramètre"], ["Age_dec"], methode="spearman")
+    print(f"{r_['paramètre']:22s} ~ {r_['score']:25s}: rho partiel (âge contrôlé) = {r_p:.2f}, p = {p_p:.3f}")
+
+# ===========================================================================
+# Q3.3 – Existe-t-il des groupes (« clusters ») d'enfants aux profils d'anticipation similaires ?
+# ===========================================================================
+
+VARS_CL = [v for v in VARS_APA if v != "TAju(ms)"]
+X = StandardScaler().fit_transform(df[VARS_CL])
+pca = PCA().fit(X)
+expl = pd.Series(pca.explained_variance_ratio_, index=[f"CP{i+1}" for i in range(len(VARS_CL))])
+print("Variance expliquée cumulée :", (expl.cumsum() * 100).round(1).head(5).to_dict())
+charges = pd.DataFrame(pca.components_[:3].T, index=VARS_CL, columns=["CP1", "CP2", "CP3"]).round(2)
+print(charges.to_string())
+
+sil = {}
+for k in range(2, 7):
+    km = KMeans(n_clusters=k, n_init=50, random_state=0).fit(X)
+    sil[f"k-means k={k}"] = silhouette_score(X, km.labels_)
+Zl = linkage(X, method="ward")
+for k in range(2, 7):
+    sil[f"Ward k={k}"] = silhouette_score(X, fcluster(Zl, k, criterion="maxclust"))
+sil = pd.Series(sil).round(3)
+print(sil.to_string())
+
+fig, axes = plt.subplots(1, 2, figsize=(11, 3.6))
+dendrogram(Zl, ax=axes[0], labels=df["GROUPE"].values, leaf_font_size=5, color_threshold=None, above_threshold_color="#666")
+axes[0].set_title("Classification hiérarchique (Ward)"); axes[0].set_ylabel("Distance (Ward)")
+ks = range(2, 7)
+axes[1].plot(ks, [sil[f"k-means k={k}"] for k in ks], "o-", color=COULEURS[0], label="k-means")
+axes[1].plot(ks, [sil[f"Ward k={k}"] for k in ks], "s-", color=COULEURS[1], label="Ward")
+axes[1].set_xlabel("Nombre de clusters k"); axes[1].set_ylabel("Silhouette moyenne"); axes[1].legend(); axes[1].set_title("Choix de k")
+plt.tight_layout(); plt.savefig(FIG + "p2_Q33_dendrogramme_silhouette.png"); plt.close()
+
+K = int(max(range(2, 7), key=lambda k: sil[f"k-means k={k}"]))   # k retenu = meilleure silhouette k-means
+km = KMeans(n_clusters=K, n_init=50, random_state=0).fit(X)
+df["cluster_km"] = km.labels_ + 1
+df["cluster_ward"] = fcluster(Zl, K, criterion="maxclust")
+print(f"k retenu = {K} | accord k-means / Ward (ARI) = {adjusted_rand_score(df['cluster_km'], df['cluster_ward']):.2f}")
+ctab = pd.crosstab(df["cluster_km"], df["GROUPE"], margins=True)
+print(ctab)
+tab_ = pd.crosstab(df["cluster_km"], df["GROUPE"]).values
+p_cl = stats.fisher_exact(tab_).pvalue if tab_.shape == (2, 2) else stats.chi2_contingency(tab_).pvalue
+print(f"Association cluster × diagnostic : p = {p_cl:.3f} | ARI cluster/diagnostic = {adjusted_rand_score(df['GROUPE'], df['cluster_km']):.2f}")
+profil = pd.DataFrame(X, columns=VARS_CL).groupby(df["cluster_km"].values).mean().T.round(2)
+profil.columns = [f"cluster {c} (n={int((df['cluster_km'] == c).sum())})" for c in profil.columns]
+print(profil.to_string())
+
+proj = pca.transform(X)
+fig, axes = plt.subplots(1, 2, figsize=(11, 4.2))
+mk = {"TD": "o", "TSA": "^"}
+for c in sorted(df["cluster_km"].unique()):
+    for g in GR:
+        m = (df["cluster_km"] == c).values &amp; (df["GROUPE"] == g).values
+        axes[0].scatter(proj[m, 0], proj[m, 1], marker=mk[g], s=30, color=COULEURS[(c - 1) % len(COULEURS)],
+                        edgecolor="white", lw=.5, label=f"cluster {c} – {g}")
+axes[0].set_xlabel(f"CP1 ({expl.iloc[0]*100:.0f} %)"); axes[0].set_ylabel(f"CP2 ({expl.iloc[1]*100:.0f} %)")
+axes[0].set_title("Enfants dans le plan de l'ACP\n(couleur = cluster, forme = diagnostic)"); axes[0].legend(fontsize=7)
+sns.heatmap(profil, cmap="RdBu_r", center=0, vmin=-1.5, vmax=1.5, annot=True, fmt=".2f", annot_kws={"size": 7},
+            yticklabels=[nom_court(v) for v in VARS_CL], ax=axes[1], cbar_kws={"label": "moyenne des z-scores"})
+axes[1].set_title("Profil moyen de chaque cluster")
+plt.tight_layout(); plt.savefig(FIG + "p2_Q33_clusters.png"); plt.close()
+
+# Les clusters diffèrent-ils sur les scores cliniques chez les TSA ?
+lig = []
+for s_ in ["TOT", "Total_Affect social", "Score CRR", "QTAC"]:
+    groupes = [d[s_].dropna() for _, d in tsa_df.assign(cl=df.loc[tsa_df.index, "cluster_km"]).groupby("cl")]
+    groupes = [g_ for g_ in groupes if len(g_) &gt;= 2]
+    if len(groupes) &gt;= 2:
+        p_ = stats.kruskal(*groupes).pvalue if len(groupes) &gt; 2 else stats.mannwhitneyu(*groupes).pvalue
+        lig.append({"score": s_, **{f"médiane cl.{i+1}": g_.median() for i, g_ in enumerate(groupes)}, "p": round(p_, 3)})
+print(pd.DataFrame(lig))</code></pre></div>
+<div class="panel" id="biomecanique-p2" role="tabpanel" aria-labelledby="biomecanique-t2" hidden><div class="bar"><a href="code/biomecanique/outils_stats.py">outils_stats.py</a><button type="button">Copier</button></div><pre tabindex="0"><code>"""
+Fonctions utilitaires communes aux deux parties de l'étude de cas
+« Initiation de la marche chez l'enfant NT / TSA ».
+
+Bibliothèques (toutes incluses dans Anaconda) :
+    numpy, pandas, scipy.stats, statsmodels, matplotlib, seaborn, scikit-learn
+"""
+import numpy as np
+import pandas as pd
+from scipy import stats
+import statsmodels.api as sm
+import statsmodels.formula.api as smf
+from statsmodels.stats.multitest import multipletests
+from statsmodels.stats.oneway import anova_oneway
+from statsmodels.stats.outliers_influence import variance_inflation_factor
+import matplotlib.pyplot as plt
+
+# ---------------------------------------------------------------------------
+# Variables
+# ---------------------------------------------------------------------------
+# Paramètres d'anticipation (ajustements posturaux anticipés, APA)
+VARS_APA = [
+    "TAju(ms)", "TLoad(ms)", "TUnload(ms)",
+    "CoP_tot_AP(/Long)", "CoP_tot_ML(/Larg)",
+    "CoP_loadAP(/Long)", "CoP_load_ML(/Larg)", "CoP_unload_ML(/Larg)",
+    "Vpic_load_AP(m/s)", "Vpic_load_ML(m/s)", "Vpic_unload_ML(m/s)",
+    "MOS_AP_FOcr(/Long)", "MOS_ML_FOcr(/Larg)",
+]
+VARS_BOS = ["BOS_AP_Init(m)", "BOS_ML_Init(m)"]
+VARS_EXE = ["TExe(ms)", "TPas(ms)"]
+
+# Palette (validée daltonisme, ordre fixe) : bleu, orange, vert d'eau
+COULEURS = ["#257de0", "#f47230", "#00b894", "#f2a600"]
+ALPHA = 0.05
+
+
+def style_graphiques():
+    """Style sobre et lisible pour tous les graphiques."""
+    plt.rcParams.update({
+        "figure.dpi": 110, "savefig.dpi": 150, "font.size": 10,
+        "axes.spines.top": False, "axes.spines.right": False,
+        "axes.grid": True, "grid.color": "#e6e6e6", "grid.linewidth": 0.6,
+        "axes.axisbelow": True, "axes.titlesize": 10, "axes.labelsize": 9,
+        "xtick.labelsize": 8, "ytick.labelsize": 8, "legend.frameon": False,
+    })
+
+
+# ---------------------------------------------------------------------------
+# Âge
+# ---------------------------------------------------------------------------
+def age_decimal(x):
+    """Convertit un âge saisi en « années.mois » (ex. 10.11 = 10 ans 11 mois,
+    6.09 = 6 ans 9 mois, 6.1 = 6.10 = 6 ans 10 mois) en années décimales.
+    Les valeurs ayant plus de deux décimales (ex. 11.698836) sont considérées
+    comme déjà décimales (calculées à partir des dates de naissance)."""
+    if pd.isna(x):
+        return np.nan
+    deux_decimales = abs(x * 100 - round(x * 100)) &lt; 1e-6
+    if deux_decimales:
+        annees = int(np.floor(x))
+        mois = int(round((x - annees) * 100))
+        if mois &lt;= 11:
+            return annees + mois / 12
+    return float(x)
+
+
+# ---------------------------------------------------------------------------
+# Descriptif / anomalies
+# ---------------------------------------------------------------------------
+def tableau_descriptif(df, variables, par=None, decimales=3):
+    """Moyenne ± ET, médiane [Q1 ; Q3], min-max, CV, p de Shapiro-Wilk."""
+    def _desc(s):
+        s = s.dropna()
+        q1, q3 = s.quantile([0.25, 0.75])
+        p_sw = stats.shapiro(s).pvalue if len(s) &gt;= 3 else np.nan
+        return pd.Series({
+            "n": len(s),
+            "moyenne": s.mean(), "ET": s.std(ddof=1),
+            "médiane": s.median(), "Q1": q1, "Q3": q3,
+            "min": s.min(), "max": s.max(),
+            "CV (%)": 100 * s.std(ddof=1) / abs(s.mean()) if s.mean() != 0 else np.nan,
+            "p Shapiro": p_sw,
+        })
+    if par is None:
+        out = pd.DataFrame({v: _desc(df[v]) for v in variables}).T
+    else:
+        out = pd.concat({g: pd.DataFrame({v: _desc(d[v]) for v in variables}).T
+                         for g, d in df.groupby(par, observed=True)}, axis=0)
+    return out.round(decimales)
+
+
+def detecter_atypiques(df, variables, id_col="Sujet", seuil_mad=3.5):
+    """Repère les valeurs atypiques avec deux règles complémentaires :
+    - règle de Tukey (au-delà de Q1 - 1.5 IQR / Q3 + 1.5 IQR ; « extrême » à 3 IQR),
+    - z robuste fondé sur la médiane et la MAD (|z| &gt; 3.5, Iglewicz &amp; Hoaglin 1993)."""
+    lignes = []
+    for v in variables:
+        s = df[v]
+        q1, q3 = s.quantile([0.25, 0.75])
+        iqr = q3 - q1
+        med = s.median()
+        mad = stats.median_abs_deviation(s.dropna(), scale="normal")
+        for i, x in s.items():
+            if pd.isna(x):
+                continue
+            z = (x - med) / mad if mad &gt; 0 else np.nan
+            tukey = x &lt; q1 - 1.5 * iqr or x &gt; q3 + 1.5 * iqr
+            extreme = x &lt; q1 - 3 * iqr or x &gt; q3 + 3 * iqr
+            if tukey or abs(z) &gt; seuil_mad:
+                lignes.append({"Sujet": df.loc[i, id_col], "variable": v,
+                               "valeur": round(x, 4), "z robuste": round(z, 2),
+                               "Tukey 1.5 IQR": tukey, "Tukey 3 IQR (extrême)": extreme})
+    return pd.DataFrame(lignes)
+
+
+# ---------------------------------------------------------------------------
+# Tailles d'effet
+# ---------------------------------------------------------------------------
+def hedges_g(x, y):
+    x, y = np.asarray(x), np.asarray(y)
+    nx, ny = len(x), len(y)
+    sp = np.sqrt(((nx - 1) * x.var(ddof=1) + (ny - 1) * y.var(ddof=1)) / (nx + ny - 2))
+    d = (x.mean() - y.mean()) / sp
+    return d * (1 - 3 / (4 * (nx + ny) - 9))
+
+
+def rang_biserial(u, nx, ny):
+    """Corrélation rang-bisériale à partir du U de Mann-Whitney (de x)."""
+    return 2 * u / (nx * ny) - 1
+
+
+def smd(x, y):
+    """Différence moyenne standardisée (utilisée pour juger un appariement)."""
+    x, y = pd.Series(x).dropna(), pd.Series(y).dropna()
+    return (x.mean() - y.mean()) / np.sqrt((x.var(ddof=1) + y.var(ddof=1)) / 2)
+
+
+# ---------------------------------------------------------------------------
+# Comparaison de deux groupes
+# ---------------------------------------------------------------------------
+def comparer_deux_groupes(df, variables, groupe, ordre=None, alpha=ALPHA,
+                          correction="holm"):
+    """Pour chaque variable : vérification des conditions puis choix du test.
+    - normalité de chaque groupe : Shapiro-Wilk,
+    - égalité des variances : Levene (centrée sur la médiane = Brown-Forsythe),
+    - normalité OK et variances égales -&gt; t de Student ;
+      normalité OK et variances différentes -&gt; t de Welch ;
+      normalité rejetée dans au moins un groupe -&gt; U de Mann-Whitney.
+    Les p-valeurs sont ensuite corrigées pour comparaisons multiples (Holm)."""
+    ordre = ordre or sorted(df[groupe].dropna().unique())
+    g1, g2 = ordre
+    res = []
+    for v in variables:
+        x = df.loc[df[groupe] == g1, v].dropna()
+        y = df.loc[df[groupe] == g2, v].dropna()
+        p_sw1, p_sw2 = stats.shapiro(x).pvalue, stats.shapiro(y).pvalue
+        p_lev = stats.levene(x, y, center="median").pvalue
+        normal = (p_sw1 &gt; alpha) and (p_sw2 &gt; alpha)
+        if normal and p_lev &gt; alpha:
+            t = stats.ttest_ind(x, y, equal_var=True)
+            test, stat, p, es, es_nom = "t de Student", t.statistic, t.pvalue, hedges_g(x, y), "g de Hedges"
+        elif normal:
+            t = stats.ttest_ind(x, y, equal_var=False)
+            test, stat, p, es, es_nom = "t de Welch", t.statistic, t.pvalue, hedges_g(x, y), "g de Hedges"
+        else:
+            u = stats.mannwhitneyu(x, y, alternative="two-sided")
+            test, stat, p = "Mann-Whitney", u.statistic, u.pvalue
+            es, es_nom = rang_biserial(u.statistic, len(x), len(y)), "r rang-bisérial"
+        res.append({
+            "variable": v,
+            f"{g1} moy ± ET": f"{x.mean():.3g} ± {x.std():.2g}",
+            f"{g2} moy ± ET": f"{y.mean():.3g} ± {y.std():.2g}",
+            f"{g1} méd [IQR]": f"{x.median():.3g} [{x.quantile(.25):.3g} ; {x.quantile(.75):.3g}]",
+            f"{g2} méd [IQR]": f"{y.median():.3g} [{y.quantile(.25):.3g} ; {y.quantile(.75):.3g}]",
+            f"p SW {g1}": round(p_sw1, 3), f"p SW {g2}": round(p_sw2, 3),
+            "p Levene": round(p_lev, 3), "test": test,
+            "statistique": round(stat, 3), "p": p,
+            "taille d'effet": round(es, 2), "type d'effet": es_nom,
+        })
+    out = pd.DataFrame(res)
+    out[f"p ajusté ({correction})"] = multipletests(out["p"], method=correction)[1]
+    out["p"] = out["p"].round(4)
+    out[f"p ajusté ({correction})"] = out[f"p ajusté ({correction})"].round(4)
+    return out
+
+
+# ---------------------------------------------------------------------------
+# Comparaison de trois groupes (ou plus)
+# ---------------------------------------------------------------------------
+def comparer_k_groupes(df, variables, groupe, ordre=None, alpha=ALPHA, correction="holm"):
+    """Pour chaque variable :
+    - normalité des résidus de l'ANOVA (Shapiro-Wilk) + Levene,
+    - conditions OK -&gt; ANOVA à un facteur (+ post-hoc de Tukey HSD),
+    - résidus normaux mais variances inégales -&gt; ANOVA de Welch (+ t de Welch par paires, Holm),
+    - résidus non normaux -&gt; Kruskal-Wallis (+ Mann-Whitney par paires, Holm).
+    Tailles d'effet : eta² (ANOVA) ou epsilon² (Kruskal-Wallis)."""
+    ordre = ordre or sorted(df[groupe].dropna().unique())
+    res, posthoc = [], []
+    for v in variables:
+        d = df[[v, groupe]].dropna()
+        echant = [d.loc[d[groupe] == g, v] for g in ordre]
+        resid = np.concatenate([e - e.mean() for e in echant])
+        p_sw = stats.shapiro(resid).pvalue
+        p_lev = stats.levene(*echant, center="median").pvalue
+        n = len(d)
+        k = len(ordre)
+        if p_sw &gt; alpha and p_lev &gt; alpha:
+            f = stats.f_oneway(*echant)
+            test, stat, p = "ANOVA", f.statistic, f.pvalue
+            ss_tot = ((d[v] - d[v].mean()) ** 2).sum()
+            ss_b = sum(len(e) * (e.mean() - d[v].mean()) ** 2 for e in echant)
+            es, es_nom = ss_b / ss_tot, "eta²"
+            tk = stats.tukey_hsd(*echant)
+            for i in range(k):
+                for j in range(i + 1, k):
+                    posthoc.append({"variable": v, "comparaison": f"{ordre[i]} vs {ordre[j]}",
+                                    "méthode": "Tukey HSD", "p ajusté": round(tk.pvalue[i, j], 4)})
+        elif p_sw &gt; alpha:
+            w = anova_oneway([e.values for e in echant], use_var="unequal")
+            test, stat, p = "ANOVA de Welch", w.statistic, w.pvalue
+            ss_tot = ((d[v] - d[v].mean()) ** 2).sum()
+            ss_b = sum(len(e) * (e.mean() - d[v].mean()) ** 2 for e in echant)
+            es, es_nom = ss_b / ss_tot, "eta²"
+            pv, comp = [], []
+            for i in range(k):
+                for j in range(i + 1, k):
+                    pv.append(stats.ttest_ind(echant[i], echant[j], equal_var=False).pvalue)
+                    comp.append(f"{ordre[i]} vs {ordre[j]}")
+            for c, pa in zip(comp, multipletests(pv, method=correction)[1]):
+                posthoc.append({"variable": v, "comparaison": c,
+                                "méthode": "t de Welch + Holm", "p ajusté": round(pa, 4)})
+        else:
+            h = stats.kruskal(*echant)
+            test, stat, p = "Kruskal-Wallis", h.statistic, h.pvalue
+            es, es_nom = (h.statistic - k + 1) / (n - k), "epsilon²"
+            pv, comp = [], []
+            for i in range(k):
+                for j in range(i + 1, k):
+                    pv.append(stats.mannwhitneyu(echant[i], echant[j]).pvalue)
+                    comp.append(f"{ordre[i]} vs {ordre[j]}")
+            for c, pa in zip(comp, multipletests(pv, method=correction)[1]):
+                posthoc.append({"variable": v, "comparaison": c,
+                                "méthode": "Mann-Whitney + Holm", "p ajusté": round(pa, 4)})
+        ligne = {"variable": v}
+        for g, e in zip(ordre, echant):
+            ligne[f"{g} moy ± ET"] = f"{e.mean():.3g} ± {e.std():.2g}"
+        ligne.update({"p SW résidus": round(p_sw, 3), "p Levene": round(p_lev, 3),
+                      "test": test, "statistique": round(stat, 3), "p": p,
+                      "taille d'effet": round(es, 3), "type d'effet": es_nom})
+        res.append(ligne)
+    out = pd.DataFrame(res)
+    out[f"p ajusté ({correction})"] = multipletests(out["p"], method=correction)[1].round(4)
+    out["p"] = out["p"].round(4)
+    return out, pd.DataFrame(posthoc)
+
+
+# ---------------------------------------------------------------------------
+# Corrélations / régression
+# ---------------------------------------------------------------------------
+def correlations(df, variables, x, alpha=ALPHA, correction="holm"):
+    """Corrélation de chaque variable avec x (Pearson ET Spearman) + régression
+    linéaire simple (pente, R², normalité des résidus).
+    Coefficient retenu : Pearson si les résidus de la régression sont compatibles
+    avec la normalité (Shapiro-Wilk) ; Spearman sinon (relation monotone, robuste
+    aux valeurs extrêmes). La distribution de x elle-même (ici l'âge, fixé par le
+    recrutement) n'a pas besoin d'être normale."""
+    res = []
+    for v in variables:
+        d = df[[x, v]].dropna()
+        r, p_r = stats.pearsonr(d[x], d[v])
+        rho, p_rho = stats.spearmanr(d[x], d[v])
+        mod = sm.OLS(d[v], sm.add_constant(d[x])).fit()
+        p_sw = stats.shapiro(mod.resid).pvalue
+        retenu = "Pearson" if p_sw &gt; alpha else "Spearman"
+        res.append({"variable": v, "n": len(d),
+                    "r Pearson": round(r, 3), "p Pearson": round(p_r, 4),
+                    "rho Spearman": round(rho, 3), "p Spearman": round(p_rho, 4),
+                    "pente (par unité de x)": float(f"{mod.params[x]:.3g}"),
+                    "R²": round(mod.rsquared, 3), "p SW résidus": round(p_sw, 3),
+                    "retenu": retenu, "p": p_r if retenu == "Pearson" else p_rho})
+    out = pd.DataFrame(res)
+    out[f"p retenu ajusté ({correction})"] = multipletests(out["p"], method=correction)[1].round(4)
+    return out.drop(columns="p")
+
+
+def correlation_partielle(df, x, y, covariables, methode="pearson"):
+    """Corrélation partielle entre x et y en contrôlant les covariables
+    (méthode des résidus). Retourne r, p (ddl = n - 2 - nb covariables)."""
+    d = df[[x, y] + covariables].dropna()
+    Z = sm.add_constant(d[covariables])
+    rx = sm.OLS(d[x], Z).fit().resid
+    ry = sm.OLS(d[y], Z).fit().resid
+    if methode == "spearman":
+        rx, ry = stats.rankdata(rx), stats.rankdata(ry)
+    r = np.corrcoef(rx, ry)[0, 1]
+    ddl = len(d) - 2 - len(covariables)
+    t = r * np.sqrt(ddl / (1 - r ** 2))
+    p = 2 * stats.t.sf(abs(t), ddl)
+    return r, p, len(d)
+
+
+def vif(df, colonnes):
+    X = sm.add_constant(df[colonnes].dropna())
+    return pd.Series([variance_inflation_factor(X.values, i) for i in range(1, X.shape[1])],
+                     index=colonnes, name="VIF").round(2)
+
+
+def nom_court(v):
+    """Nom de variable lisible pour les graphiques."""
+    return v.replace("(/Long)", " (/L)").replace("(/Larg)", " (/l)")</code></pre></div>
+</details>
+  </article>
+
+  <article class="tile project wide flip" id="migration">
+    <div class="text">
+      <h3>Migration d’une base MySQL vers MongoDB et Neo4j</h3>
+      <p class="tools">MySQL, MongoDB, Neo4j, projet d’équipe</p>
+      <dl>
+        <dt>Sujet</dt><dd>Migrer la base CARL500 pour suivre le transport des artistes aux Vieilles Charrues&nbsp;: émissions de CO₂, véhicules et chauffeurs bénévoles.</dd>
+        <dt>Démarche</dt><dd>Base MySQL recréée à partir de son schéma, avec des données simulées. Modèles construits à partir des questions à poser, et non table par table, puis contrôles et requêtes d’agrégation.</dd>
+        <dt>Résultats</dt><dd>Les 11 tables deviennent 7 collections MongoDB, centrées sur 132 missions de transport, et un graphe Neo4j de 10 types de nœuds. Les analyses principales se font sans jointure.</dd>
+      </dl>
+    </div>
+    <figure>
+      <img src="img/migration-graphe.png" width="1800" height="459" loading="lazy" alt="Modèle de graphe Neo4j : les missions de transport relient chauffeurs, véhicules, trajets, groupes et lieux.">
+      <figcaption>Modèle de graphe Neo4j. Les données sont simulées, elles ne décrivent pas le vrai festival.</figcaption>
+    </figure>
+    <p class="actions"><a class="btn main" href="rapports/Migration_CARL500_MongoDB.pdf">Modèle MongoDB (PDF)</a><a class="btn" href="rapports/Migration_CARL500_Neo4j.pdf">Modèle Neo4j (PDF)</a></p>
+  </article>
+
+  <article class="tile project wide" id="superstore">
+    <div class="text">
+      <h3>Audit financier Superstore</h3>
+      <p class="tools">Excel, tableaux croisés dynamiques, Python</p>
+      <dl>
+        <dt>Sujet</dt><dd>Où une chaîne de magasins perd-elle sa marge&nbsp;? Audit de 9&nbsp;994 transactions de 2014 à 2017.</dd>
+        <dt>Démarche</dt><dd>Contrôle des données, indicateurs par formules, tableaux croisés dynamiques par remise, sous-catégorie, région et segment client.</dd>
+        <dt>Résultats</dt><dd>Marge nette de 12,46&nbsp;% pour 2,30&nbsp;M$ de ventes. Toutes les tranches de remise au-delà de 20&nbsp;% sont déficitaires et coûtent 135&nbsp;376&nbsp;$. Recommandation principale&nbsp;: plafonner les remises à 20&nbsp;%.</dd>
+      </dl>
+    </div>
+    <figure>
+      <table class="bars">
+        <caption>Au-delà de 20&nbsp;% de remise, chaque vente perd de l’argent en moyenne</caption>
+        <thead><tr><th scope="col">Remise</th><th scope="col">Profit moyen par vente</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">0&nbsp;%</th><td><div style="--v:66.9"><i></i><b>66,9&nbsp;$</b></div></td></tr>
+          <tr><th scope="row">1 à 10&nbsp;%</th><td><div style="--v:96.1"><i></i><b>96,1&nbsp;$</b></div></td></tr>
+          <tr><th scope="row">11 à 20&nbsp;%</th><td><div style="--v:24.7"><i></i><b>24,7&nbsp;$</b></div></td></tr>
+          <tr class="neg"><th scope="row">21 à 30&nbsp;%</th><td><div style="--v:45.7"><i></i><b>−45,7&nbsp;$</b></div></td></tr>
+          <tr class="neg"><th scope="row">31 à 50&nbsp;%</th><td><div style="--v:156.3"><i></i><b>−156,3&nbsp;$</b></div></td></tr>
+          <tr class="neg"><th scope="row">51 à 80&nbsp;%</th><td><div style="--v:89.4"><i></i><b>−89,4&nbsp;$</b></div></td></tr>
+        </tbody>
+      </table>
+    </figure>
+    <p class="actions"><a class="btn main" href="rapports/Rapport_Performance_Superstore.pdf">Lire le rapport (PDF)</a></p>
+    <details class="code"><summary>Voir le code Python</summary>
+<div class="panel" id="superstore-p0"><div class="bar"><a href="code/superstore/analyse_superstore.py">analyse_superstore.py</a><button type="button">Copier</button></div><pre tabindex="0"><code># -*- coding: utf-8 -*-
+"""
+Audit Financier &amp; Performance Commerciale - Sample Superstore
+Auteur : Sounoussy Diallo
+"""
+
+import pandas as pd
+import matplotlib.pyplot as plt
+import seaborn as sns
+
+# 1. CHARGEMENT DU FICHIER EXCEL
+chemin_fichier = "Sample - Superstore graphes.xlsx"
+xls = pd.ExcelFile(chemin_fichier)
+print("Feuilles disponibles :", xls.sheet_names)
+
+df = pd.read_excel(chemin_fichier, sheet_name=xls.sheet_names[0])
+
+# 2. INDICATEURS CLÉS (KPI)
+ca_total = df['Sales'].sum()
+profit_total = df['Profit'].sum()
+marge_nette = (profit_total / ca_total) * 100
+
+print(f"Chiffre d'affaires total : {ca_total:,.2f} $")
+print(f"Profit total             : {profit_total:,.2f} $")
+print(f"Taux de marge nette      : {marge_nette:.2f} %")
+
+# 3. ANALYSE PAR CATÉGORIE
+perf_cat = df.groupby('Category')[['Sales', 'Profit']].sum().reset_index()
+perf_cat['Marge_%'] = (perf_cat['Profit'] / perf_cat['Sales']) * 100
+print("\nPerformance par catégorie :\n", perf_cat)
+
+# 4. VISUALISATION : CHIFFRE D'AFFAIRES VS PROFIT
+plt.figure(figsize=(8, 4.5))
+perf_cat_melt = perf_cat.melt(id_vars='Category', value_vars=['Sales', 'Profit'], var_name='Indicateur', value_name='Montant')
+sns.barplot(data=perf_cat_melt, x='Category', y='Montant', hue='Indicateur', palette='Blues_d')
+plt.title("Chiffre d'affaires vs Profit par Catégorie")
+plt.ylabel("Montant ($)")
+plt.tight_layout()
+plt.savefig("superstore_categorie.png", dpi=300)
+plt.show()</code></pre></div>
+</details>
+  </article>
+
+  <article class="tile project" id="velib">
+    <h3>Déséquilibres des stations Vélib’ à Paris</h3>
+    <p class="tools">Python, Pandas, Seaborn, scikit-learn</p>
+    <div class="docks" role="img" aria-label="Schéma : une station vide, une station équilibrée et une station pleine.">
+        <div><span class="dock"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>Vide</div><div><span class="dock"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i><i></i></span>Équilibrée</div><div><span class="dock"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></span>Pleine</div>
+      </div>
+    <dl>
+        <dt>Sujet</dt><dd>Quelles stations sont trop souvent vides ou pleines, et à quels moments&nbsp;? Données de février et juin 2023.</dd>
+        <dt>Démarche</dt><dd>Taux de remplissage par heure et par jour, comparaison semaine et week-end, puis segmentation K‑Means en trois profils de stations.</dd>
+        <dt>Résultats</dt><dd>Une méthode complète qui classe les stations selon le temps passé vide ou plein, pour dire aux équipes de régulation où déposer ou retirer des vélos.</dd>
+      </dl>
+    <p class="actions"><a class="btn main" href="rapports/Note_methodologique_Velib.pdf">Lire la note méthodologique (PDF)</a></p>
+    <details class="code"><summary>Voir le code Python</summary><div class="tabs" role="tablist" aria-label="Parties du code"><button type="button" role="tab" id="velib-t0" aria-controls="velib-p0" aria-selected="true" tabindex="0">Préparation</button><button type="button" role="tab" id="velib-t1" aria-controls="velib-p1" aria-selected="false" tabindex="-1">Partie 1 : heatmap</button><button type="button" role="tab" id="velib-t2" aria-controls="velib-p2" aria-selected="false" tabindex="-1">Partie 2 : stations critiques</button><button type="button" role="tab" id="velib-t3" aria-controls="velib-p3" aria-selected="false" tabindex="-1">Partie 3 : K‑Means et PDF</button><button type="button" role="tab" id="velib-t4" aria-controls="velib-p4" aria-selected="false" tabindex="-1">Tout lancer</button></div>
+<div class="panel" id="velib-p0" role="tabpanel" aria-labelledby="velib-t0"><div class="bar"><a href="code/velib/preparation_velib.py">preparation_velib.py</a><button type="button">Copier</button></div><pre tabindex="0"><code># -*- coding: utf-8 -*-
+"""
+Analyse des déséquilibres des stations Vélib' de Paris (2023) - Préparation
+Regroupe les fichiers journaliers de remplissage en un seul fichier horaire,
+velib_paris_2023.csv, lu par les parties 1 et 2.
+Auteur : Sounoussy Diallo
+
+Usage : python preparation_velib.py &lt;dossier des fichiers de remplissage&gt;
+"""
+import sys
+from pathlib import Path
+
+import pandas as pd
+
+VELOS = ['VM disponibles', 'VAE disponibles',
+         'VM disponibles (Station +)', 'VAE disponibles (Station +)']
+PLACES = ['Nombre de diapasons disponibles', 'Nombre de cables disponibles (Station +)']
+
+
+def lire(fichier):
+    """Lit un fichier journalier (séparateur détecté automatiquement)."""
+    df = pd.read_csv(fichier, sep=None, engine='python', encoding='utf-8-sig')
+    df.columns = df.columns.str.strip()
+    for col in VELOS + PLACES:
+        if col not in df:
+            df[col] = 0
+    df['horodatage'] = pd.to_datetime(df['Date mise à jour'])
+    df['velos_disponibles'] = df[VELOS].fillna(0).sum(axis=1)
+    # Capacité utilisable : vélos disponibles + places libres
+    df['capacite_totale'] = df['velos_disponibles'] + df[PLACES].fillna(0).sum(axis=1)
+    df = df.rename(columns={'Code station': 'station_id'})
+    return df[['station_id', 'horodatage', 'velos_disponibles', 'capacite_totale']]
+
+
+def par_heure(df):
+    """Dernier état connu de chaque station au début de chaque heure.
+
+    Les fichiers n'ont une ligne qu'à chaque changement d'état : on prolonge donc
+    le dernier état connu, sans jamais passer d'une période d'étude à l'autre.
+    """
+    morceaux = []
+    df = df.sort_values('horodatage')
+    for (station, _), g in df.groupby(['station_id', df['horodatage'].dt.to_period('M')]):
+        g = g.drop_duplicates('horodatage', keep='last').set_index('horodatage')
+        heures = pd.date_range(g.index.min().ceil('h'), g.index.max().floor('h'), freq='h')
+        if len(heures) == 0:
+            continue
+        g = g.reindex(heures, method='ffill').rename_axis('horodatage').reset_index()
+        g['station_id'] = station
+        morceaux.append(g)
+    return pd.concat(morceaux, ignore_index=True)
+
+
+if __name__ == '__main__':
+    fichiers = sorted(Path(sys.argv[1]).rglob('*.csv'))
+    if not fichiers:
+        sys.exit("Aucun fichier CSV trouvé dans ce dossier.")
+    df = par_heure(pd.concat([lire(f) for f in fichiers], ignore_index=True))
+    df = df[df['capacite_totale'] &gt; 0]
+    df.to_csv('velib_paris_2023.csv', index=False)
+    print(f"{len(fichiers)} fichiers lus, {df['station_id'].nunique()} stations, {len(df)} lignes horaires.")</code></pre></div>
+<div class="panel" id="velib-p1" role="tabpanel" aria-labelledby="velib-t1" hidden><div class="bar"><a href="code/velib/analyse_velib_partie1.py">analyse_velib_partie1.py</a><button type="button">Copier</button></div><pre tabindex="0"><code># -*- coding: utf-8 -*-
+"""
+Analyse des déséquilibres des stations Vélib' de Paris (2023) - Partie 1
+Auteur : Sounoussy Diallo
+"""
+
+import pandas as pd
+import matplotlib.pyplot as plt
+import seaborn as sns
+
+# 1. CHARGEMENT ET NETTOYAGE
+df = pd.read_csv("velib_paris_2023.csv")
+df['horodatage'] = pd.to_datetime(df['horodatage'])
+df['heure'] = df['horodatage'].dt.hour
+df['jour_semaine'] = df['horodatage'].dt.day_name()
+
+# Calcul du taux de remplissage
+df['taux_remplissage'] = (df['velos_disponibles'] / df['capacite_totale']) * 100
+
+# 2. HEATMAP HORAIRE DES DÉSÉQUILIBRES
+pivot_velib = df.pivot_table(
+    index='jour_semaine',
+    columns='heure',
+    values='taux_remplissage',
+    aggfunc='mean'
+)
+
+# Jours dans l'ordre de la semaine (et non alphabétique)
+ordre_jours = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
+pivot_velib = pivot_velib.reindex(ordre_jours)
+
+plt.figure(figsize=(12, 5))
+sns.heatmap(pivot_velib, cmap='coolwarm', annot=False, cbar_kws={'label': 'Taux de remplissage (%)'})
+plt.title("Heatmap horaire de disponibilité des stations Vélib' (Paris 2023)")
+plt.xlabel("Heure de la journée")
+plt.ylabel("Jour de la semaine")
+plt.tight_layout()
+plt.savefig("velib_heatmap_horaire.png", dpi=300)
+plt.show()</code></pre></div>
+<div class="panel" id="velib-p2" role="tabpanel" aria-labelledby="velib-t2" hidden><div class="bar"><a href="code/velib/analyse_velib_partie2.py">analyse_velib_partie2.py</a><button type="button">Copier</button></div><pre tabindex="0"><code># -*- coding: utf-8 -*-
+"""
+Analyse des déséquilibres des stations Vélib' de Paris (2023) - Partie 2
+Identification des stations critiques, corrélations et profils horaires
+Auteur : Sounoussy Diallo
+"""
+
+import pandas as pd
+import numpy as np
+import matplotlib.pyplot as plt
+import seaborn as sns
+
+# =============================================================================
+# 1. CHARGEMENT ET PRÉPARATION (CONTINUITÉ DE LA PARTIE 1)
+# =============================================================================
+df = pd.read_csv("velib_paris_2023.csv")
+df['horodatage'] = pd.to_datetime(df['horodatage'])
+df['heure'] = df['horodatage'].dt.hour
+df['jour_semaine'] = df['horodatage'].dt.day_name()
+df['est_weekend'] = df['horodatage'].dt.dayofweek &gt;= 5
+
+# Calcul du taux de remplissage et indicateurs de saturation
+df['taux_remplissage'] = (df['velos_disponibles'] / df['capacite_totale']) * 100
+df['est_vide'] = (df['velos_disponibles'] == 0).astype(int)
+df['est_pleine'] = (df['velos_disponibles'] == df['capacite_totale']).astype(int)
+
+# =============================================================================
+# 2. IDENTIFICATION DES STATIONS CRITIQUES (PLEINES VS VIDES)
+# =============================================================================
+stats_stations = df.groupby('station_id').agg(
+    taux_moyen=('taux_remplissage', 'mean'),
+    pct_temps_vide=('est_vide', lambda x: x.mean() * 100),
+    pct_temps_pleine=('est_pleine', lambda x: x.mean() * 100),
+    capacite=('capacite_totale', 'max')
+).reset_index()
+
+top_vides = stats_stations.sort_values('pct_temps_vide', ascending=False).head(10)
+top_pleines = stats_stations.sort_values('pct_temps_pleine', ascending=False).head(10)
+
+print("--- TOP 5 STATIONS LES PLUS SOUVENT VIDES ---")
+print(top_vides[['station_id', 'pct_temps_vide', 'capacite']].head(5).to_string(index=False))
+
+print("\n--- TOP 5 STATIONS LES PLUS SOUVENT PLEINES ---")
+print(top_pleines[['station_id', 'pct_temps_pleine', 'capacite']].head(5).to_string(index=False))
+
+# =============================================================================
+# 3. PROFIL HORAIRE : SEMAINE VS WEEK-END
+# =============================================================================
+profil_horaire = df.groupby(['heure', 'est_weekend'])['taux_remplissage'].mean().reset_index()
+profil_horaire['type_jour'] = profil_horaire['est_weekend'].map({False: 'Semaine (Lun-Ven)', True: 'Week-end (Sam-Dim)'})
+
+plt.figure(figsize=(10, 4.5))
+sns.lineplot(
+    data=profil_horaire,
+    x='heure',
+    y='taux_remplissage',
+    hue='type_jour',
+    marker='o',
+    linewidth=2.5,
+    palette=['#2b5c8f', '#e74c3c']
+)
+plt.title("Profil horaire moyen du taux de remplissage : Semaine vs Week-end", fontsize=12, fontweight='bold')
+plt.xlabel("Heure de la journée (0h - 23h)")
+plt.ylabel("Taux de remplissage moyen (%)")
+plt.xticks(range(0, 24))
+plt.grid(True, linestyle='--', alpha=0.5)
+plt.legend(title="Période")
+plt.tight_layout()
+plt.savefig("velib_profil_semaine_weekend.png", dpi=300)
+plt.show()
+
+# =============================================================================
+# 4. MATRICE DE CORRÉLATION DES VARIABLES NUMÉRIQUES
+# =============================================================================
+cols_corr = ['velos_disponibles', 'capacite_totale', 'taux_remplissage', 'heure', 'est_vide', 'est_pleine']
+cols_existantes = [c for c in cols_corr if c in df.columns]
+
+plt.figure(figsize=(7, 5))
+sns.heatmap(
+    df[cols_existantes].corr(),
+    annot=True,
+    fmt=".2f",
+    cmap='RdBu_r',
+    center=0,
+    linewidths=0.5
+)
+plt.title("Matrice de corrélation des indicateurs Vélib'", fontsize=11, fontweight='bold')
+plt.tight_layout()
+plt.savefig("velib_matrice_correlation.png", dpi=300)
+plt.show()
+
+# =============================================================================
+# 5. EXPORT DES RÉSULTATS POUR LE REPORTING / BI
+# =============================================================================
+stats_stations.to_csv("velib_stations_critiques.csv", index=False)
+print("\nExport terminé : 'velib_stations_critiques.csv' généré avec succès.")</code></pre></div>
+<div class="panel" id="velib-p3" role="tabpanel" aria-labelledby="velib-t3" hidden><div class="bar"><a href="code/velib/analyse_velib_partie3.py">analyse_velib_partie3.py</a><button type="button">Copier</button></div><pre tabindex="0"><code># -*- coding: utf-8 -*-
+"""
+Analyse des déséquilibres des stations Vélib' de Paris (2023) - Partie 3
+Clustering des profils de stations &amp; Génération du rapport PDF
+Auteur : Sounoussy Diallo
+"""
+
+import pandas as pd
+import numpy as np
+import matplotlib.pyplot as plt
+import seaborn as sns
+from sklearn.preprocessing import StandardScaler
+from sklearn.cluster import KMeans
+from fpdf import FPDF
+
+# =============================================================================
+# 1. CHARGEMENT DES DONNÉES EXPORTÉES EN PARTIE 2
+# =============================================================================
+df_stations = pd.read_csv("velib_stations_critiques.csv")
+
+features = ['taux_moyen', 'pct_temps_vide', 'pct_temps_pleine']
+df_cluster = df_stations.dropna(subset=features).copy()
+
+# =============================================================================
+# 2. CLUSTERING K-MEANS DES PROFILS DE STATIONS (k=3)
+# =============================================================================
+scaler = StandardScaler()
+X_scaled = scaler.fit_transform(df_cluster[features])
+
+kmeans = KMeans(n_clusters=3, random_state=42, n_init=10)
+df_cluster['Cluster'] = kmeans.fit_predict(X_scaled)
+
+# Résumé statistique par cluster pour interprétation métier
+resume_clusters = df_cluster.groupby('Cluster')[features].mean().round(2)
+print("--- PROFIL MOYEN PAR CLUSTER ---")
+print(resume_clusters)
+
+# Visualisation des clusters
+plt.figure(figsize=(8, 5))
+sns.scatterplot(
+    data=df_cluster,
+    x='pct_temps_vide',
+    y='pct_temps_pleine',
+    hue='Cluster',
+    palette='viridis',
+    s=70,
+    alpha=0.8
+)
+plt.title("Segmentation K-Means des stations Vélib' (Risque de pénurie vs saturation)", fontsize=11, fontweight='bold')
+plt.xlabel("% du temps vide")
+plt.ylabel("% du temps pleine")
+plt.grid(True, linestyle='--', alpha=0.4)
+plt.tight_layout()
+plt.savefig("velib_clusters_stations.png", dpi=300)
+plt.show()
+
+# =============================================================================
+# 3. GÉNÉRATION AUTOMATISÉE DU RAPPORT PDF
+# =============================================================================
+class PDFVelib(FPDF):
+    def header(self):
+        self.set_font('Helvetica', 'B', 10)
+        self.set_text_color(43, 92, 143)
+        self.cell(0, 8, "RAPPORT D'ANALYSE - DESEQUILIBRES VELIB' PARIS 2023", ln=True, align='R')
+        self.line(10, 18, 200, 18)
+        self.ln(5)
+
+    def footer(self):
+        self.set_y(-15)
+        self.set_font('Helvetica', 'I', 8)
+        self.set_text_color(128, 128, 128)
+        self.cell(0, 10, f"Page {self.page_no()}", align='C')
+
+pdf = PDFVelib()
+pdf.add_page()
+
+pdf.set_font('Helvetica', 'B', 15)
+pdf.set_text_color(30, 30, 30)
+pdf.cell(0, 10, "Synthese : Flux &amp; Stations Critiques Velib'", ln=True)
+pdf.ln(3)
+
+pdf.set_font('Helvetica', '', 10)
+pdf.multi_cell(
+    0, 5.5,
+    "Cette etude analyse les desequilibres de disponibilite des stations Velib' a Paris "
+    "(stations saturees vs stations vides). L'approche combine l'analyse temporelle "
+    "(heatmaps horaires, profils semaine/week-end) et la segmentation non supervisee "
+    "par K-Means pour orienter la regulation logistique."
+)
+pdf.ln(5)
+
+# Intégration des graphiques générés dans les parties 1, 2 et 3
+for img, titre in [
+    ("velib_heatmap_horaire.png", "1. Heatmap horaire du taux de remplissage"),
+    ("velib_profil_semaine_weekend.png", "2. Profil horaire : Semaine vs Week-end"),
+    ("velib_clusters_stations.png", "3. Segmentation K-Means des stations")
+]:
+    pdf.set_font('Helvetica', 'B', 11)
+    pdf.cell(0, 7, titre, ln=True)
+    try:
+        pdf.image(img, w=175)
+        pdf.ln(5)
+    except Exception:
+        pdf.set_font('Helvetica', 'I', 9)
+        pdf.cell(0, 6, f"[Image non trouvee : {img}]", ln=True)
+        pdf.ln(3)
+
+pdf.output("Rapport_Velib.pdf")
+print("\nRapport PDF genere avec succes : Rapport_Velib.pdf")</code></pre></div>
+<div class="panel" id="velib-p4" role="tabpanel" aria-labelledby="velib-t4" hidden><div class="bar"><a href="code/velib/lancer_analyse.py">lancer_analyse.py</a><button type="button">Copier</button></div><pre tabindex="0"><code># -*- coding: utf-8 -*-
+"""
+Lance toute l'analyse Vélib' sur l'ordinateur où se trouvent les données, puis
+réunit les graphiques, les tableaux et le rapport dans resultats_velib.zip.
+Les données brutes ne sont pas copiées dans ce fichier.
+Auteur : Sounoussy Diallo
+
+Usage : python lancer_analyse.py &lt;dossier des fichiers de remplissage&gt;
+"""
+import os
+import subprocess
+import sys
+import zipfile
+from pathlib import Path
+
+ici = Path(__file__).resolve().parent
+donnees = str(Path(sys.argv[1]).resolve())
+travail = Path('resultats_velib')
+travail.mkdir(exist_ok=True)
+
+# Agg : les graphiques sont enregistrés sans ouvrir de fenêtre
+env = dict(os.environ, MPLBACKEND='Agg', PYTHONIOENCODING='utf-8')
+journal = ''
+for script, args in [('preparation_velib.py', [donnees]),
+                     ('analyse_velib_partie1.py', []),
+                     ('analyse_velib_partie2.py', []),
+                     ('analyse_velib_partie3.py', [])]:
+    print(f'{script}...')
+    r = subprocess.run([sys.executable, str(ici / script), *args], cwd=travail, env=env,
+                       capture_output=True, text=True, encoding='utf-8')
+    journal += f'=== {script}\n{r.stdout}\n'
+    if r.returncode:
+        sys.exit(f'Erreur dans {script} :\n{r.stderr}')
+
+(travail / 'journal.txt').write_text(journal, encoding='utf-8')
+with zipfile.ZipFile('resultats_velib.zip', 'w', zipfile.ZIP_DEFLATED) as z:
+    for f in sorted(travail.iterdir()):
+        if f.name != 'velib_paris_2023.csv':
+            z.write(f, f.name)
+print('Terminé : resultats_velib.zip')</code></pre></div>
+</details>
+  </article>
+
+  <article class="tile project" id="clients">
+    <h3>Analyse de portefeuilles clients bancaires</h3>
+    <p class="tools">R, tests statistiques, régression</p>
+    <table class="bars simple">
+      <caption>Part des clients ayant une assurance-vie</caption>
+      <tbody>
+          <tr><th scope="row">Célibataires</th><td><div style="--v:12.3"><i></i><b>12,3&nbsp;%</b></div></td></tr>
+          <tr><th scope="row">Séparés</th><td><div style="--v:20.9"><i></i><b>20,9&nbsp;%</b></div></td></tr>
+          <tr><th scope="row">En couple</th><td><div style="--v:31.0"><i></i><b>31,0&nbsp;%</b></div></td></tr>
+          <tr><th scope="row">Veufs</th><td><div style="--v:43.3"><i></i><b>43,3&nbsp;%</b></div></td></tr>
+      </tbody>
+    </table>
+    <dl>
+      <dt>Sujet</dt><dd>Quels clients détiennent une assurance-vie ou un PEL&nbsp;? Étude de 700 clients.</dd>
+      <dt>Démarche</dt><dd>Examen des zéros et des fortes sommes, puis médianes, tests sur les rangs, khi-deux et régression. Les moyennes demandées sont comparées aux mesures robustes.</dd>
+      <dt>Résultats</dt><dd>31,0&nbsp;% des clients en couple ont une assurance-vie, contre 19,8&nbsp;% des clients seuls. Le montant médian des détenteurs est de 92&nbsp;603, moins de la moitié de leur moyenne (217&nbsp;483).</dd>
+    </dl>
+    <p class="actions"><a class="btn main" href="rapports/Rapport_Clients_Bancaires.pdf">Lire le rapport (PDF)</a></p>
+    <details class="code"><summary>Voir le code R</summary>
+<div class="panel" id="clients-p0"><div class="bar"><a href="code/clients/analyse_clients.R">analyse_clients.R</a><button type="button">Copier</button></div><pre tabindex="0"><code># Analyse d'un portefeuille de clients bancaires
+# Auteur : Sounoussy Diallo
+# Usage : Rscript analyse_clients.R Bancaire1.txt
+# Le fichier de données n'est pas publié. Seul R de base est nécessaire.
+
+args    &lt;- commandArgs(trailingOnly = TRUE)
+fichier &lt;- if (length(args)) args[1] else "Bancaire1.txt"
+dir.create("figures", showWarnings = FALSE)
+BLEU &lt;- "#1d5f96"; CLAIR &lt;- "#8fc7ff"; ROUGE &lt;- "#d9573f"
+
+figure &lt;- function(nom, largeur = 1600, hauteur = 900, code) {
+  png(file.path("figures", nom), largeur, hauteur, res = 200)
+  par(mar = c(4.2, 4.6, 2.2, 1), las = 1, bty = "l", cex.main = 1, family = "sans")
+  code
+  invisible(dev.off())
+}
+titre &lt;- function(x) cat("\n=====", x, "=====\n")
+
+# 1. Import et préparation ----------------------------------------------------
+brut &lt;- read.csv2(fichier, fileEncoding = "latin1", stringsAsFactors = FALSE)
+names(brut) &lt;- c("csp", "sitfam", "age", "nb_av", "mt_av", "nbcont", "dav",
+                 "nb_dav", "flux", "nb_pel", "pel", "auto", "habitat")
+
+titre("Contrôles")
+cat("Clients :", nrow(brut), "| valeurs manquantes :", sum(is.na(brut)), "\n")
+cat("Lettre O saisie à la place de 0 :", sum(brut$nb_av == "O"), "\n")
+brut$nb_av &lt;- as.integer(sub("O", "0", brut$nb_av))
+cat("Aucun contrat mais un montant :", sum(brut$nb_av == 0 &amp; brut$mt_av &gt; 0),
+    "| contrat sans montant :", sum(brut$nb_av &gt; 0 &amp; brut$mt_av == 0), "\n")
+
+# Table INCIDENTS : clients dont NBCONT est négatif
+INCIDENTS &lt;- subset(brut, nbcont &lt; 0)
+cat("INCIDENTS :", nrow(INCIDENTS), "clients\n")
+
+# Nouvelle base : sans les 2 agriculteurs, avec les variables regroupées
+base &lt;- subset(brut, csp != "agri")
+base$SITFAM2 &lt;- ifelse(base$sitfam %in% c("marie", "concub"), "couple",
+                ifelse(base$sitfam == "celib", "célibataire",
+                ifelse(base$sitfam == "veuf", "veuf", "séparé")))
+base$SITFAM2 &lt;- factor(base$SITFAM2, c("célibataire", "couple", "séparé", "veuf"))
+base$SITFAM3 &lt;- factor(ifelse(base$SITFAM2 == "couple", "couple", "seul"), c("couple", "seul"))
+base$NBDAV2  &lt;- factor(ifelse(base$nb_dav &gt;= 4, "4+", base$nb_dav), c("1", "2", "3", "4+"))
+base$NBAV &lt;- factor(ifelse(base$nb_av &gt;= 2, "2+", base$nb_av), c("0", "1", "2+"))
+cat("Base d'analyse :", nrow(base), "clients\n")
+print(table(base$SITFAM2)); print(table(base$SITFAM3)); print(table(base$NBDAV2))
+
+# Statistiques descriptives, intervalle de confiance à 95 % et normalité
+descriptif &lt;- function(x) {
+  ic &lt;- t.test(x)$conf.int
+  c(n = length(x), moyenne = mean(x), ic_bas = ic[1], ic_haut = ic[2], ecart_type = sd(x),
+    min = min(x), q1 = unname(quantile(x, .25)), mediane = median(x),
+    q3 = unname(quantile(x, .75)), max = max(x), p_shapiro = shapiro.test(x)$p.value)
+}
+
+# Médiane avec intervalle de confiance à 95 % (rangs, loi binomiale) : aucune
+# hypothèse de normalité, et les très fortes sommes n'ont pas d'effet.
+mediane_ic &lt;- function(x) {
+  x &lt;- sort(x); n &lt;- length(x); k &lt;- max(qbinom(.025, n, .5), 1)
+  c(n = n, mediane = median(x), bas = x[k], haut = x[n - k + 1],
+    q1 = unname(quantile(x, .25)), q3 = unname(quantile(x, .75)))
+}
+
+# 1 bis. Examen des données avant tout test --------------------------------------
+titre("Zéros, fortes sommes et valeurs isolées")
+montants &lt;- c(dav = "Encours DAV", flux = "Flux créditeurs", mt_av = "Assurance-vie", pel = "Encours PEL")
+examen &lt;- t(sapply(names(montants), function(v) {
+  x &lt;- base[[v]]; p &lt;- x[x &gt; 0]; l &lt;- log10(p); q &lt;- quantile(x, c(.25, .75))
+  c(zeros = sum(x == 0), negatifs = sum(x &lt; 0), moyenne = mean(x), mediane = median(x),
+    mediane_positifs = median(p), max = max(x),
+    hors_moustaches = sum(x &gt; q[2] + 1.5 * diff(q) | x &lt; q[1] - 1.5 * diff(q)),
+    # Sur l'échelle logarithmique : une forte somme est-elle vraiment isolée ?
+    trop_hautes_log = sum((l - median(l)) / mad(l) &gt; 3.5),
+    part_top5 = 100 * sum(head(sort(x, decreasing = TRUE), round(.05 * length(x)))) / sum(x))
+}))
+print(round(examen, 1))
+cat("DAV les plus bas :", head(sort(base$dav), 4), "\n")
+
+# Quasi-doublons : fiches identiques sur les quatre montants, tous positifs
+cle &lt;- with(base, paste(dav, flux, mt_av, pel))
+double &lt;- base$dav != 0 &amp; base$flux &gt; 0 &amp; (duplicated(cle) | duplicated(cle, fromLast = TRUE))
+print(base[double, ])
+
+# Aucun client n'est retiré pour une somme élevée. « suspect » sert seulement à
+# vérifier que les conclusions tiennent sans la fiche en double et sans le DAV isolé.
+base$suspect &lt;- (base$dav != 0 &amp; base$flux &gt; 0 &amp; duplicated(cle)) | base$dav &lt; -100000
+verif &lt;- subset(base, !suspect)
+cat("Clients écartés pour la vérification :", sum(base$suspect), "\n")
+
+figure("examen.png", 1700, 1150, {
+  par(mfrow = c(2, 2), mar = c(4, 4, 2.4, 1))
+  for (v in names(montants)) {
+    p &lt;- base[[v]][base[[v]] &gt; 0]
+    hist(log10(p), breaks = seq(0, 7, .25), col = CLAIR, border = "white", xaxt = "n", xlim = c(1, 7),
+         xlab = "Montant positif (échelle logarithmique)", ylab = "Clients",
+         main = sprintf("%s (%d zéros)", montants[v], sum(base[[v]] == 0)))
+    axis(1, c(1, 3, 5, 7), c("10", "1 000", "100 000", "10 M"), cex.axis = .8)
+    abline(v = log10(median(p)), col = ROUGE, lwd = 2)
+  }
+})
+
+# 2. Âge selon la situation familiale ------------------------------------------
+titre("Âge selon SITFAM2")
+print(signif(do.call(rbind, tapply(base$age, base$SITFAM2, descriptif)), 5))
+print(kruskal.test(age ~ SITFAM2, data = base))
+print(do.call(rbind, tapply(base$age, base$SITFAM2, mediane_ic)))
+print(pairwise.wilcox.test(base$age, base$SITFAM2, p.adjust.method = "holm", exact = FALSE))
+figure("age_sitfam2.png", 1700, 1100, {
+  par(mfrow = c(2, 2), mar = c(4, 4, 2, 1))
+  for (g in levels(base$SITFAM2)) {
+    x &lt;- base$age[base$SITFAM2 == g]
+    hist(x, breaks = seq(15, 95, 5), col = CLAIR, border = "white", xlab = "Âge", ylab = "Clients",
+         main = sprintf("%s (n = %d)", g, length(x)))
+    abline(v = median(x), col = ROUGE, lwd = 2)
+  }
+})
+
+# 3. Montant d'assurance-vie ----------------------------------------------------
+titre("Montant d'assurance-vie, tous les clients")
+print(signif(descriptif(base$mt_av), 6))
+cat("Clients sans montant :", sum(base$mt_av == 0), "soit", round(100 * mean(base$mt_av == 0), 1), "%\n")
+titre("Montant d'assurance-vie, clients détenteurs")
+print(signif(descriptif(base$mt_av[base$mt_av &gt; 0]), 6))
+print(mediane_ic(base$mt_av[base$mt_av &gt; 0]))
+cat("Part de détenteurs :\n"); print(100 * prop.test(sum(base$mt_av &gt; 0), nrow(base))$conf.int)
+titre("Montant médian des détenteurs selon SITFAM2")
+det &lt;- subset(base, mt_av &gt; 0)
+print(do.call(rbind, tapply(det$mt_av, det$SITFAM2, mediane_ic)))
+print(kruskal.test(mt_av ~ SITFAM2, data = det))
+trie &lt;- sort(base$mt_av, decreasing = TRUE)
+cat("Part des 5 % de clients aux montants les plus élevés :",
+    round(100 * sum(head(trie, round(.05 * length(trie)))) / sum(trie), 1), "%\n")
+figure("assurance_vie.png", 1700, 800, {
+  par(mfrow = c(1, 2))
+  hist(base$mt_av / 1000, breaks = 40, col = CLAIR, border = "white", xlab = "Montant (milliers)",
+       ylab = "Clients", main = "Tous les clients")
+  hist(log10(det$mt_av), breaks = 25, col = CLAIR, border = "white", xaxt = "n",
+       xlab = "Montant (échelle logarithmique)", ylab = "Clients", main = "Détenteurs seulement")
+  axis(1, 2:6, c("100", "1 000", "10 000", "100 000", "1 000 000"), cex.axis = .75)
+  abline(v = log10(median(det$mt_av)), col = ROUGE, lwd = 2)
+})
+
+# 4. Situation familiale et nombre d'assurances-vie -------------------------------
+titre("Khi-deux SITFAM2 x nombre d'assurances-vie")
+tab &lt;- table(base$SITFAM2, base$NBAV)
+print(tab); print(round(100 * prop.table(tab, 1), 1))
+khi &lt;- suppressWarnings(chisq.test(tab))
+print(khi); cat("Effectif théorique minimal :", round(min(khi$expected), 2),
+                "| V de Cramér :", round(sqrt(khi$statistic / (sum(tab) * 2)), 3), "\n")
+print(round(khi$stdres, 2))
+# Une case a un effectif théorique inférieur à 5 : contrôle par simulation
+set.seed(1)
+cat("p par simulation :", chisq.test(tab, simulate.p.value = TRUE, B = 1e5)$p.value, "\n")
+
+# 5. Encours DAV et encours PEL ---------------------------------------------------
+titre("Corrélation DAV x PEL")
+print(cor.test(base$dav, base$pel))
+print(cor.test(base$dav, base$pel, method = "spearman", exact = FALSE))
+rho &lt;- function(d) { t &lt;- cor.test(d$dav, d$pel, method = "spearman", exact = FALSE); c(n = nrow(d), rho = unname(t$estimate), p = t$p.value) }
+print(rbind(tous = rho(base), detenteurs_PEL = rho(subset(base, pel &gt; 0)), verification = rho(verif)))
+cat("Pearson, vérification :", cor(verif$dav, verif$pel), "\n")
+cat("Part de clients avec PEL, par quart de DAV :\n")
+quart &lt;- cut(base$dav, quantile(base$dav, 0:4 / 4), include.lowest = TRUE, labels = paste0("Q", 1:4))
+print(round(100 * tapply(base$pel &gt; 0, quart, mean), 1))
+
+# 6. Âge et flux créditeurs --------------------------------------------------------
+titre("Régression flux ~ âge")
+modele &lt;- lm(flux ~ age, data = base)
+print(summary(modele)); print(cor.test(base$age, base$flux))
+print(cor.test(base$age, base$flux, method = "spearman", exact = FALSE))
+# Droite robuste de Theil-Sen : médiane des pentes entre toutes les paires de clients
+theil_sen &lt;- function(x, y) {
+  p &lt;- combn(length(x), 2); dx &lt;- x[p[2, ]] - x[p[1, ]]; ok &lt;- dx != 0
+  a &lt;- median((y[p[2, ]] - y[p[1, ]])[ok] / dx[ok]); c(constante = median(y - a * x), pente = a)
+}
+robuste &lt;- theil_sen(base$age, base$flux); cat("Theil-Sen :\n"); print(robuste)
+cat("Moindres carrés, vérification :", coef(lm(flux ~ age, data = verif)), "\n")
+cat("Moindres carrés sans les 5 flux les plus élevés :\n")
+print(summary(lm(flux ~ age, data = base[order(-base$flux)[-(1:5)], ]))$coefficients)
+tranches &lt;- cut(base$age, c(18, 29, 39, 49, 59, 69, 100),
+                c("19-29", "30-39", "40-49", "50-59", "60-69", "70 et +"))
+mediane &lt;- tapply(base$flux, tranches, median)
+print(rbind(clients = table(tranches), mediane = mediane))
+print(kruskal.test(base$flux ~ tranches))
+figure("flux_tranches.png", 1500, 750, {
+  b &lt;- barplot(mediane / 1000, col = CLAIR, border = NA, xlab = "Âge", ylim = c(0, 240),
+               ylab = "Flux créditeur médian (milliers)")
+  text(b, mediane / 1000, format(round(mediane / 1000), trim = TRUE), pos = 3)
+})
+figure("age_flux.png", 1600, 950, {
+  plot(base$age, base$flux / 1000, pch = 16, cex = .7, col = adjustcolor(BLEU, .45),
+       xlab = "Âge", ylab = "Flux créditeurs (milliers)", main = "")
+  abline(coef(modele) / 1000, col = ROUGE, lwd = 2.5)
+  abline(robuste / 1000, col = "#16181b", lwd = 2.5, lty = 2)
+  legend("topright", c("Moindres carrés", "Theil-Sen (robuste)"), col = c(ROUGE, "#16181b"),
+         lty = 1:2, lwd = 2.5, bty = "n")
+})
+
+# 7 et 8. Encours PEL selon les assurances habitat et auto ---------------------------
+# H0 : les encours PEL moyens sont égaux. H1 : ils sont différents.
+for (v in c("habitat", "auto")) {
+  titre(paste("Encours PEL selon l'assurance", v))
+  print(signif(do.call(rbind, tapply(base$pel, base[[v]], function(x)
+    c(n = length(x), moyenne = mean(x), ecart_type = sd(x), mediane = median(x), detenteurs = mean(x &gt; 0)))), 5))
+  f &lt;- reformulate(v, "pel")
+  print(t.test(f, data = base))
+  print(wilcox.test(f, data = base, exact = FALSE))
+  # Lecture en deux temps, car plus de la moitié des clients n'ont pas de PEL
+  t2 &lt;- table(base[[v]], base$pel &gt; 0)[c("O", "N"), c("TRUE", "FALSE")]
+  print(t2); print(prop.test(t2, correct = FALSE))
+  det_pel &lt;- subset(base, pel &gt; 0)
+  print(do.call(rbind, tapply(det_pel$pel, det_pel[[v]], mediane_ic)))
+  print(wilcox.test(f, data = det_pel, exact = FALSE, conf.int = TRUE))
+  cat("Vérification : Welch p =", t.test(f, data = verif)$p.value,
+      "| Mann-Whitney p =", wilcox.test(f, data = verif, exact = FALSE)$p.value, "\n")
+}
+
+# 9. Assurance-vie : clients seuls et clients en couple --------------------------------
+# H0 : même proportion. H1 : proportion plus élevée chez les clients seuls.
+titre("Proportion de détenteurs, seuls &gt; couple")
+x &lt;- tapply(base$nb_av &gt; 0, base$SITFAM3, sum)[c("seul", "couple")]
+n &lt;- table(base$SITFAM3)[c("seul", "couple")]
+print(rbind(detenteurs = x, clients = n, pourcentage = round(100 * x / n, 1)))
+print(prop.test(x, n, alternative = "greater", correct = FALSE))
+print(prop.test(x, n, correct = FALSE)$conf.int)
+cat("Contrôle avec montant &gt; 0 : p =",
+    prop.test(tapply(base$mt_av &gt; 0, base$SITFAM3, sum)[c("seul", "couple")], n,
+              alternative = "greater", correct = FALSE)$p.value, "\n")
+
+cat("Vérification : pourcentages", round(100 * tapply(verif$nb_av &gt; 0, verif$SITFAM3, mean), 1), "\n")
+
+# À âge égal, la situation familiale compte-t-elle encore ?
+titre("Régression logistique : détention ~ situation + âge")
+logit &lt;- glm(I(nb_av &gt; 0) ~ SITFAM3 + age, data = base, family = binomial)
+print(summary(logit)$coefficients)
+print(exp(cbind(rapport_de_cotes = coef(logit), confint.default(logit))))
+
+# Vérification générale sans les deux fiches suspectes -------------------------------------
+titre("Vérification sans la fiche en double et sans le DAV isolé")
+print(do.call(rbind, tapply(verif$age, verif$SITFAM2, mediane_ic)))
+print(mediane_ic(verif$mt_av[verif$mt_av &gt; 0]))
+cat("Khi-deux p =", suppressWarnings(chisq.test(table(verif$SITFAM2, verif$NBAV)))$p.value, "\n")
+cat("Montant des détenteurs selon SITFAM2, p =",
+    kruskal.test(mt_av ~ SITFAM2, data = subset(verif, mt_av &gt; 0))$p.value, "\n")
+print(theil_sen(verif$age, verif$flux))
+for (v in c("habitat", "auto")) {
+  f &lt;- reformulate(v, "pel")
+  cat(v, ": part de détenteurs p =", prop.test(table(verif[[v]], verif$pel &gt; 0), correct = FALSE)$p.value,
+      "| montant des détenteurs p =", wilcox.test(f, data = subset(verif, pel &gt; 0), exact = FALSE)$p.value, "\n")
+}
+print(summary(glm(I(nb_av &gt; 0) ~ SITFAM3 + age, data = verif, family = binomial))$coefficients)</code></pre></div>
+</details>
+  </article>
+  </div>
+</section>
+
+<section id="competences">
+  <h2 class="title">Compétences</h2>
+  <div class="grid skills">
+    <div class="tile"><h3>Langages</h3><p>Python (Pandas, NumPy, SciPy, scikit-learn), R, SQL, VBA</p></div>
+    <div class="tile"><h3>Visualisation</h3><p>Power BI, Tableau, R Shiny, Excel avancé, Seaborn</p></div>
+    <div class="tile"><h3>Statistiques</h3><p>Tests d’hypothèses, régression, ACP, AFC, ACM, classification, séries temporelles</p></div>
+    <div class="tile"><h3>Bases et outils</h3><p>MySQL, MongoDB, Neo4j, Git et GitHub, Jupyter, Spyder, VS Code</p></div>
+  </div>
+</section>
+</main>
+
+<footer id="contact">
+  <h2>Un stage ou une alternance à pourvoir&nbsp;? Parlons-en.</h2>
+  <p class="actions"><a class="btn main" href="mailto:sounoussy45@gmail.com">sounoussy45@gmail.com</a><a class="btn" href="tel:+33745713445">+33 7 45 71 34 45</a><a class="btn" href="https://www.linkedin.com/in/sounoussy-diallo-464622205/">LinkedIn</a><a class="btn" href="https://github.com/sounoussy">GitHub</a></p>
+  <p class="end">Sounoussy Diallo, Vannes</p>
+</footer>
+<script src="script.js"></script>
+</body>
+</html>
